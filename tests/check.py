@@ -8,4 +8,6 @@ with sync_playwright() as pw:
  html=Path(sys.argv[1]).read_text() if len(sys.argv)>1 else next(Path(__file__).resolve().parent.parent.glob('*.html')).read_text()
  p.route('http://localhost/',lambda route:route.fulfill(content_type='text/html',body=html.replace('function startGame() {','window.check=()=>{'+Path(__file__).with_suffix('.js').read_text()+'};function startGame() {')))
  p.goto('http://localhost/')
- print(p.evaluate('check()'))
+ result=p.evaluate('check()')
+ print(result)
+ assert result == dict(poison=[],immune=0,mpLate=0,early=0,regen=0,crossing=2.97,speed=[],economy=0)
