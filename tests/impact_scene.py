@@ -24,7 +24,7 @@ window.impactScene=async ({key,ends,level,mode})=>{
     return en;
   };
   const hits=[spawn(42,-7),spawn(85,8)];
-  const shield=spawn(125,0);
+  const shield=spawn(key==='metal' && level===1?95:125,0);
   shield.spellShieldHp=99999;shield.spellShieldTimer=9;
   const miss=spawn(67,0), outside=spawn(10,90), dead=spawn(55,0);
   dead.hp=0;
