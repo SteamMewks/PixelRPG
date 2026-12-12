@@ -1,5 +1,6 @@
 """Regenerate Studio strips locally and check their metadata and embedded bytes."""
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -9,7 +10,10 @@ from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 studio = root / '.agents/skills/pixel-art-studio/scripts/pixel_art.py'
-for key in ('fire', 'dark', 'thunder', 'metal', 'blizzard'):
+html = next(root.glob('TENFOLD*.html')).read_text()
+lower = set(re.findall(r"spellKey:'(\w+)'[^}]*?tier:'lower'", html))
+assert lower == {'fire', 'dark', 'thunder', 'metal', 'blizzard', 'light'}, lower
+for key in sorted(lower):
     folder = root / 'assets' / key
     with TemporaryDirectory() as out:
         subprocess.run([sys.executable, str(studio), 'render', str(folder/'source.json'),

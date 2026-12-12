@@ -24,7 +24,7 @@ window.impactScene=async ({key,ends,level,mode})=>{
     return en;
   };
   const cone=MAGIC_SPELLS[key].shape==='cone';
-  const hits=cone?[spawn(42,-29),spawn(67,33)]:[spawn(42,-7),spawn(85,8)];
+  const hits=cone?[spawn(42,-29),spawn(key==='light'&&level===1?48:67,33)]:[spawn(42,-7),spawn(85,8)];
   const shield=spawn(Math.min(125,spellReachPx(MAGIC_SPELLS[key],cast)-1),0);
   shield.spellShieldHp=99999;shield.spellShieldTimer=9;
   const miss=spawn(67,0), outside=spawn(10,90), dead=spawn(55,0);
@@ -36,6 +36,7 @@ window.impactScene=async ({key,ends,level,mode})=>{
   window.Image=new Proxy(window.Image,{construct(T,args){allocated++;return new T(...args)}});
   ctx.drawImage=(img,...args)=>{
     if(img===atlas){
+      if(ctx.globalCompositeOperation!=='source-over')throw Error('impact washed out by compositing');
       if(!enabled)return;
       calls.push([args[0]/16,args[4]+16,args[5]+16]);
     }

@@ -12176,13 +12176,13 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           magicEffects.push({spellKey:sp.spellKey,level,x:ex,y:ey,sx,sy,ex,ey,width:half,impacts,life:.63,maxLife:.63});
         }else if(sp.shape==='cone'){
           const half=spellConeHalfAngle(sp);
-          const impacts=sp.spellKey==='blizzard'?[]:null;
+          const impacts=[];
           for(const e of victims){
             const dx=e.x-sx,dy=combatY(e)-sy,dist=Math.hypot(dx,dy);
             const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-angle),Math.cos(Math.atan2(dy,dx)-angle));
             if(dist<=reach+e.r&&Math.abs(diff)<=half){
               const landed=adventurerMagicDamage(al,e,(base*(sp.spellKey==='blizzard'?2.20:2.05)+4)*power,sp);
-              if(landed>0)impacts?.push({x:sx+dx,y:sy+dy});
+              if(landed>0)impacts.push({x:sx+dx,y:sy+dy});
             }
           }
           magicEffects.push({spellKey:sp.spellKey,level,x:sx,y:sy,ang:angle,range:reach,halfAngle:half,impacts,life:.65,maxLife:.65});
@@ -17480,7 +17480,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         }else if(sp.shape==='cone'){
           const ang=cast.angle||0,reach=spellReachPx(sp,cast),halfAngle=spellConeHalfAngle(sp);
           const coeff=key==='blizzard'?2.20:2.05;
-          const impacts=key==='blizzard'?[]:null;
+          const impacts=[];
           for(const en of [...enemies]){
             if(en.hp<=0)continue;
             const dx=en.x-sx,dy=combatY(en)-sy,d=Math.hypot(dx,dy);
@@ -17490,7 +17490,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
             while(diff< -Math.PI)diff+=Math.PI*2;
             if(Math.abs(diff)>halfAngle)continue;
             const landed=magicDamageTarget(en,(base*coeff+4)*power,sp.school,color);
-            if(landed>0)impacts?.push({x:sx+dx,y:sy+dy});
+            if(landed>0)impacts.push({x:sx+dx,y:sy+dy});
           }
           magicEffects.push({spellKey:key,level:lv,x:sx,y:sy,
             ang,range:reach,halfAngle,impacts,life:fxLife,maxLife:fxLife});
@@ -20179,6 +20179,11 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       const blizzardAtlas = new Image();
       blizzardAtlas.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAAA9ElEQVR4nO2WuxWDMAxFHxklXRagzCaU7AAThD2yAAvQsATHDUtQUjiVcwggWRjnw4luyXsSsvwFFEVR9nG53uwnYt7BKWYyyaAoT2qsddqaZ6qlxpJ6rDqlRG0g8NqIKdTAAaBry2TIK9RNAcrjctdNgSGv0LVlsqZL6tvyfbOXmx2fRjVP6pHGU7qkxhBN7OUGKNHM6G+AGe0izzSeyuFiuXjpCvRN1BYWW/h+ps2cBgBZ7/8h58n6cN1Xm8S75wh48q9b+CcIPQKcvrY95/HcFpeuIO6Wl/C2iQh9xsybK3nGzD17GxDtFv4GR35IK4pyaB5f0Dl8Er/5DwAAAABJRU5ErkJggg==';
       // END BLIZZARD ATLAS
+      // BEGIN LIGHT ATLAS
+      const lightFrameEnds = [40, 80, 120, 160, 200];
+      const lightAtlas = new Image();
+      lightAtlas.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAAA2ElEQVR4nO2XOxLDIAxEXXMMzsPhaDkMd6JMpxQJjEYRRvzsTKI348ZmV1r8g+NQlJ8lOAO9GogWsg7rgzMA0Tb9sJ72ItWPXFsGDpALjoanmjOf2QmunR+tUwaLBlaawIVahbkA3HjOpytUpdYWepqiIYIzAMl/TKj09eL0LR/OV9r/cs4CiLTRAsADRu72rD5zyTeLUppP/hUgeVGIosPafLw9Wj6sh1BbzXDV68o2oU/gHPoNnET/wjewch1IQ+5cB34lszsR6rVzJ7JlIf2P3L6VU5Qunv1LzaaUWrUfAAAAAElFTkSuQmCC';
+      // END LIGHT ATLAS
       function drawSpellImpact(fx, atlas, frameEnds, points) {
         if (!atlas.complete || !atlas.naturalWidth) return;
         const elapsed = Math.round((fx.maxLife - fx.life) * 1000);
@@ -20806,6 +20811,11 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
             ctx.arc(fx.x,fx.y,fx.range,fx.ang-fx.halfAngle,fx.ang+fx.halfAngle);
             ctx.closePath();ctx.fill();
             ctx.globalAlpha=alpha;ctx.strokeStyle='#fffdf4';ctx.lineWidth=2.5+fx.level*.5;ctx.stroke();
+            if(fx.impacts?.length){
+              // Keep the amber outline legible over the additive cone.
+              ctx.globalCompositeOperation='source-over';
+              drawSpellImpact(fx, lightAtlas, lightFrameEnds, fx.impacts);
+            }
           } else if (fx.spellKey === 'blizzard') {
             ctx.globalAlpha = alpha * 0.45;
             ctx.fillStyle = '#bae6fd';

@@ -43,7 +43,7 @@ def main():
     args = parser.parse_args()
     path = next(root.glob('TENFOLD*.html'))
     original = html = path.read_text()
-    for key in ('fire', 'dark', 'thunder', 'metal', 'blizzard'):
+    for key in ('fire', 'dark', 'thunder', 'metal', 'blizzard', 'light'):
         html = embed(html, key)
     if html != original:
         if args.check:
