@@ -7940,6 +7940,8 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       function drainCardSummonHp(ally, seconds) {
         if (ally.summonSource !== 'card' || seconds <= 0) return false;
         ally.hp = Math.max(0, ally.hp - ally.maxHp * seconds * soulDrainMultiplier()/CARD_SUMMON_FULL_HP_DRAIN_SECONDS);
+        // Discard only floating-point residue at the end of the HP drain.
+        if(ally.hp <= ally.maxHp*1e-10)ally.hp=0;
         return ally.hp <= 0;
       }
       const scaleAllyPoint = (value, minimum=0) =>

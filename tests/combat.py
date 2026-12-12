@@ -10,3 +10,6 @@ with sync_playwright() as pw:
  p.goto('http://localhost/')
  result=p.evaluate('check()')
  print(result)
+ assert result['training']==['50']*3
+ assert result['stunned'][:2]==[0,0] and result['stunned'][2]>0
+ assert all(row[1:]==[0,0] for row in result['drain'])
