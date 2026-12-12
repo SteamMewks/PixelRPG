@@ -60,6 +60,16 @@ with sync_playwright() as pw:
     touch('Start', 210, 110)
     touch('Move', 150, 110)
     touch('Move', 125, 110)
+    # CDP may acknowledge touchMove before Chromium dispatches the final pointermove.
+    bar.evaluate('''el => new Promise((resolve, reject) => {
+        const deadline = performance.now() + 1500;
+        function check() {
+            if (el.scrollLeft === 125) return resolve();
+            if (performance.now() > deadline) return reject(Error('drag stopped at ' + el.scrollLeft));
+            requestAnimationFrame(check);
+        }
+        check();
+    })''')
     distance = bar.evaluate('el => el.scrollLeft')
     touch('End')
     page.wait_for_timeout(400)
