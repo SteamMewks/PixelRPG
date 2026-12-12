@@ -9,7 +9,7 @@ from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 studio = root / '.agents/skills/pixel-art-studio/scripts/pixel_art.py'
-for key in ('fire', 'dark', 'thunder', 'metal'):
+for key in ('fire', 'dark', 'thunder', 'metal', 'blizzard'):
     folder = root / 'assets' / key
     with TemporaryDirectory() as out:
         subprocess.run([sys.executable, str(studio), 'render', str(folder/'source.json'),

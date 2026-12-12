@@ -12176,15 +12176,16 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           magicEffects.push({spellKey:sp.spellKey,level,x:ex,y:ey,sx,sy,ex,ey,width:half,impacts,life:.63,maxLife:.63});
         }else if(sp.shape==='cone'){
           const half=spellConeHalfAngle(sp);
+          const impacts=sp.spellKey==='blizzard'?[]:null;
           for(const e of victims){
             const dx=e.x-sx,dy=combatY(e)-sy,dist=Math.hypot(dx,dy);
             const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-angle),Math.cos(Math.atan2(dy,dx)-angle));
             if(dist<=reach+e.r&&Math.abs(diff)<=half){
-              adventurerMagicDamage(al,e,(base*(sp.spellKey==='blizzard'?2.20:2.05)+4)*power,sp);
-              
+              const landed=adventurerMagicDamage(al,e,(base*(sp.spellKey==='blizzard'?2.20:2.05)+4)*power,sp);
+              if(landed>0)impacts?.push({x:sx+dx,y:sy+dy});
             }
           }
-          magicEffects.push({spellKey:sp.spellKey,level,x:sx,y:sy,ang:angle,range:reach,halfAngle:half,life:.65,maxLife:.65});
+          magicEffects.push({spellKey:sp.spellKey,level,x:sx,y:sy,ang:angle,range:reach,halfAngle:half,impacts,life:.65,maxLife:.65});
         }
         addParticles(tx,ty,sp.color,9+level*2);
         sfxHit();
@@ -17479,6 +17480,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         }else if(sp.shape==='cone'){
           const ang=cast.angle||0,reach=spellReachPx(sp,cast),halfAngle=spellConeHalfAngle(sp);
           const coeff=key==='blizzard'?2.20:2.05;
+          const impacts=key==='blizzard'?[]:null;
           for(const en of [...enemies]){
             if(en.hp<=0)continue;
             const dx=en.x-sx,dy=combatY(en)-sy,d=Math.hypot(dx,dy);
@@ -17487,10 +17489,11 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
             while(diff>Math.PI)diff-=Math.PI*2;
             while(diff< -Math.PI)diff+=Math.PI*2;
             if(Math.abs(diff)>halfAngle)continue;
-            magicDamageTarget(en,(base*coeff+4)*power,sp.school,color);
+            const landed=magicDamageTarget(en,(base*coeff+4)*power,sp.school,color);
+            if(landed>0)impacts?.push({x:sx+dx,y:sy+dy});
           }
           magicEffects.push({spellKey:key,level:lv,x:sx,y:sy,
-            ang,range:reach,halfAngle,life:fxLife,maxLife:fxLife});
+            ang,range:reach,halfAngle,impacts,life:fxLife,maxLife:fxLife});
           for(let i=0;i<7+lv*4;i++){
             const a=ang+(Math.random()*2-1)*halfAngle;
             const d=reach*(.2+Math.random()*.75);
@@ -20171,6 +20174,11 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       const metalAtlas = new Image();
       metalAtlas.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAAA2UlEQVR4nO2WsQ4CMQiG0beqU+Pm0Gd1NHHQzWe6XC7BieRiSoFSrQPfeIUfKNdSgCAIDKRcMOWCMzVSLnh7vBAA4OhJxBrUk3jKBZd1w+f9yq5rdTgNC5fz6WBy0BZfs6Pil3VrarRiUNe59dZaTx3d1MRpA6TAnJ1UvGRnaZ5k83X253uPt8OWI6bLNAiCCt4jTBq1byOeHx7/n9AaGNo7kBsEmkFEtr2DSKPt8VcF8L7VuEnsaYCkYdWX7KYw6rGs/VM//bxXjCXXv6R3873364irIQjm8Abks/tUZseVKgAAAABJRU5ErkJggg==';
       // END METAL ATLAS
+      // BEGIN BLIZZARD ATLAS
+      const blizzardFrameEnds = [50, 100, 150, 200, 250];
+      const blizzardAtlas = new Image();
+      blizzardAtlas.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAAA9ElEQVR4nO2WuxWDMAxFHxklXRagzCaU7AAThD2yAAvQsATHDUtQUjiVcwggWRjnw4luyXsSsvwFFEVR9nG53uwnYt7BKWYyyaAoT2qsddqaZ6qlxpJ6rDqlRG0g8NqIKdTAAaBry2TIK9RNAcrjctdNgSGv0LVlsqZL6tvyfbOXmx2fRjVP6pHGU7qkxhBN7OUGKNHM6G+AGe0izzSeyuFiuXjpCvRN1BYWW/h+ps2cBgBZ7/8h58n6cN1Xm8S75wh48q9b+CcIPQKcvrY95/HcFpeuIO6Wl/C2iQh9xsybK3nGzD17GxDtFv4GR35IK4pyaB5f0Dl8Er/5DwAAAABJRU5ErkJggg==';
+      // END BLIZZARD ATLAS
       function drawSpellImpact(fx, atlas, frameEnds, points) {
         if (!atlas.complete || !atlas.naturalWidth) return;
         const elapsed = Math.round((fx.maxLife - fx.life) * 1000);
@@ -20822,6 +20830,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
                 ctx.moveTo(x,y-size);ctx.lineTo(x,y+size);ctx.stroke();
               }
             }
+            if(fx.impacts?.length)drawSpellImpact(fx, blizzardAtlas, blizzardFrameEnds, fx.impacts);
           }
           // A growing ritual crest, bright spokes and magic particles make Lv3-5
           // visually distinct; all positions derive from the actual impact area.

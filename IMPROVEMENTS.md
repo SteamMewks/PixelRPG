@@ -267,7 +267,7 @@ MAGIC_SPELLS の tier が lower の6種類。採用は専用ブランチでの�
 |ファイア|炎|採用|assets/fire|tests/fire.py、tests/fire_scene.py|ミス、5コマ、連続命中、画像なし|照準の縁での位置・高密度時の再点検|
 |ダーク|闇|採用|assets/dark|tests/dark.py|完全防御・照準外・Lv1と3で各96命中|照準の縁とLv5の再点検|
 |サンダー|雷|採用|assets/thunder|tests/thunder.py、tests/thunder_aim.py|5コマ、64命中、2画面幅|320幅の照準先端と密集時の数字|
-|ブリザード|氷|制作中|assets/blizzard|tests/blizzard.py|基準を下記に記録|扇形との識別|
+|ブリザード|氷|採用|assets/blizzard|tests/blizzard.py|左右の命中・64命中・250ms終了|高密度での状態表示|
 |ライト|光|未着手|—|—|既存の扇形|明るい背景での識別|
 |メタル|金|採用|assets/metal|tests/metal.py|2体の座標と5コマ・64命中|密集時の文字の重なり|
 
@@ -300,3 +300,7 @@ Bが銀灰と白の斜めの破片を濃灰で縁取り、5コマ各40msで外�
 ### 継続検証 08 ｜ ブリザード
 
 基準4タイル、90度の扇形。扇の白い十字はLv3以上で対象に関係なく出る。淡い青に埋もれない青藍の縁とシアンの結晶を左右対称に成長させ、雷の電弧、金属の斜めの飛散と見分けられ、扇の両側の命中だけを識別できることを成功基準とする。
+
+![ブリザードLv5。上が従来、下が追加後](assets/blizzard/scene.png)
+
+Bが中央4列と上下3行を空けて結晶を手描きし、50ms×5コマを出力。Astraが扇形内の各敵について正のダメージを条件に再生。390×844の画像で100ms付近の濃い縁と水色の枝が白い十字から分離し、上下に並ぶ2体のHPとダメージが読めるため採用。状態名同士の重なりは別課題。Lv1・3・5、範囲外、完全吸収、ミス、死亡済み、画像なし、初期位置保持を確認。64命中で1,600描画、ピーク40/更新、Image生成0、残存0。tests/impact_exports.py、metal、thunder、blizzard、fire_scene、aim_touch の6本が正常終了。Cの追加照準試験で320幅・390幅ともにLv3の128px、Lv4の160pxを確認。手順は assets/blizzard/README.md。

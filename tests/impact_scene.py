@@ -23,8 +23,9 @@ window.impactScene=async ({key,ends,level,mode})=>{
     enemies.push(en);
     return en;
   };
-  const hits=[spawn(42,-7),spawn(85,8)];
-  const shield=spawn(key==='metal' && level===1?95:125,0);
+  const cone=MAGIC_SPELLS[key].shape==='cone';
+  const hits=cone?[spawn(42,-29),spawn(67,33)]:[spawn(42,-7),spawn(85,8)];
+  const shield=spawn(Math.min(125,spellReachPx(MAGIC_SPELLS[key],cast)-1),0);
   shield.spellShieldHp=99999;shield.spellShieldTimer=9;
   const miss=spawn(67,0), outside=spawn(10,90), dead=spawn(55,0);
   dead.hp=0;
