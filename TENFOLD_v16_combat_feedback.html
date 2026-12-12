@@ -5012,6 +5012,9 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           if(i>=0)allies.splice(i,1);
         }
       }
+      function remainingSeconds(timer,dt){
+        return timer-dt>1e-8 ? timer-dt : 0;
+      }
       function tickAilments(unit,dt){
         if(unit.hp<=0)return;
         if(unit.stunRecovery>0)unit.stunRecovery=Math.max(0,unit.stunRecovery-dt);
@@ -17707,9 +17710,9 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           player.quickTimer = Math.max(0, player.quickTimer - dt);
           if (player.quickTimer === 0) refreshPlayerStats(false);
         }
-        if (player.potionCd > 0) player.potionCd = Math.max(0, player.potionCd - dt);
+        if (player.potionCd > 0) player.potionCd = remainingSeconds(player.potionCd,dt);
         if (player.potionPoisonTimer > 0) {
-          player.potionPoisonTimer = Math.max(0, player.potionPoisonTimer - dt);
+          player.potionPoisonTimer = remainingSeconds(player.potionPoisonTimer,dt);
           if (!player.potionPoisonTimer) player.potionPoisonMax = 0;
         }
         if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 28);
@@ -17981,7 +17984,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           const adventurerChanting=tickAdventurerMagic(al,dt);
           if (al.quickTimer > 0) al.quickTimer = Math.max(0, al.quickTimer - dt);
           if (al.potionPoisonTimer > 0) {
-            al.potionPoisonTimer = Math.max(0, al.potionPoisonTimer - dt);
+            al.potionPoisonTimer = remainingSeconds(al.potionPoisonTimer,dt);
             if (!al.potionPoisonTimer) al.potionPoisonMax = 0;
           }
 
