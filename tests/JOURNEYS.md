@@ -48,3 +48,27 @@ python tests/journey.py --tiers 0 --seeds 4 --builds magic --limit 720
 ```
 
 --mana はファイアに必要なMPが足りず、HPが45%以上で警告期間外ならMP薬を使う。CSVでは magic+mp と表示する。--limit は各階の制限秒数。追加の延長試験には、同じ入力方針でも時間切れの判定だけで死亡や経路停止を判断できない点を確認する目的がある。
+
+## 通常階の予告回避比較
+
+```sh
+python tests/journey.py --builds magic > off.jsonl
+python tests/journey.py --builds magic --dodge > on.jsonl
+python tests/summarize_journeys.py off.jsonl on.jsonl > paired.csv
+```
+
+--dodge は1〜9階で主人公対象の単体予告と範囲予告を調べ、最も近い円周までの余裕が6px以下なら、壁判定を含む8方向の移動先から最小余裕が最も増える方向を選ぶ。退避入力中は通常の攻撃指示・薬使用・経路更新を見送る。詠唱や攻撃硬直で実際には動けない場合がある。10階の左右回避は両条件で同じ。CSVでは +dodge を付ける。
+
+各階の JSON で dodgeInputs は退避入力を選んだ回数、charges は対象の予告が解決した回数、inside は解決直前に主人公の戦闘中心が予告円内に残った回数。欠落時は0。円内でも射程、遮蔽、命中判定で被弾しないことがある。階の到達状況で予告の母数も変化するため、円内率と完走率は別々に比較する。
+
+## MP不足時の距離維持
+
+```sh
+python tests/journey.py --builds magic --tiers 0 > normal.jsonl
+python tests/journey.py --builds magic --tiers 0 --kite > kite.jsonl
+python tests/summarize_journeys.py normal.jsonl kite.jsonl > kite.csv
+```
+
+--kite は通常階で魔法のMPが不足し、詠唱・魔法追跡・通常攻撃中でなければ、近接敵の通常攻撃開始距離に1タイルを足した範囲内で離れる入力を試す。弓敵は距離計算から除く。退避方向は予告回避と同じ探索を使う。--dodge と併用すると予告回避を優先。CSVでは +kite を付ける。
+
+JSON の mp、endMp は各階の開始・終了時MP。spellChecks は敵を対象に魔法の使用を判断した回数、lowMp はそのうち薬使用判断後もMPが足りない回数、kiteInputs はそのうち距離維持入力を選んだ回数。これら3項目は欠落時0。戦闘中の全フレームの割合や成功した移動回数とは異なる。

@@ -11383,6 +11383,8 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         cardSwipe.inertia = 0;
       };
       quickDeckBar.addEventListener('pointerdown', (e) => {
+        // A second finger on the deck must not take over an existing swipe.
+        if (cardSwipe.id !== null && e.pointerType === 'touch' && !e.isPrimary) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         stopCardInertia();
         cardSwipe.id = e.pointerId;
@@ -11411,7 +11413,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       const finishCardSwipe = (e) => {
         if (e.pointerId !== cardSwipe.id) return;
         cardSwipe.id = null;
-        if (!cardSwipe.dragged) return;
+        if (e.type === 'pointercancel' || !cardSwipe.dragged) return;
         cardSwipe.suppressClick = true;
         let speed = Math.max(-1.7, Math.min(1.7, cardSwipe.velocity));
         if (Math.abs(speed) < 0.12) return;
@@ -17398,11 +17400,12 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           // Pick just one enemy whose body overlaps the small reticle. Off-target shots miss.
           const victim=singleTargetEnemy(cast);
           const coeff=key==='fire'?3.85:3.35;
+          let landed=0;
           if(victim){
-            magicDamageTarget(victim,(base*coeff+5)*power,sp.school,color,key!=='dark');
+            landed=magicDamageTarget(victim,(base*coeff+5)*power,sp.school,color,key!=='dark');
           }else addPopup(cast.tx,cast.ty-18,'照準外','#cbd5e1',13);
           magicEffects.push({spellKey:key,level:lv,x:cast.tx,y:cast.ty,
-            radius:14+castMagicAreaBonus(cast),life:fxLife,maxLife:fxLife});
+            hit:landed>0,radius:14+castMagicAreaBonus(cast),life:fxLife,maxLife:fxLife});
           addParticles(cast.tx,cast.ty,color,8+lv*3);
         }else if(sp.shape==='line'){
           const ang=cast.angle||0,reach=spellReachPx(sp,cast);
@@ -20096,6 +20099,21 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         miniCtx.fillRect((player.x / TILE - viewC0) * cw - halfPDot, (player.y / TILE - viewR0) * ch - halfPDot, pDot, pDot);
       }
 
+      // BEGIN FIRE ATLAS
+      const fireFrameEnds = [40, 80, 130, 180, 240];
+      const fireAtlas = new Image();
+      fireAtlas.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAABQklEQVR4nO1X0QqDMAz0K/wlP8gfFvYVItI9BbJwiXdax8YWGIz2kl6uMW2H4W+fa+s8Nha7L9MLdp3HFseymAi3L1Njscgy7kpOkl0ha/4ejwTMREXrZ3zQ+FtFqbAxOZWwx6/z2Nr2ePHP4rFcewpFxVIqyPDmsy9Ta9sDisoQ8/4+rmJVkmfiyVbteOVjydvPi8pUZBTMqjGO+f9KZSIe3T9jL4LSeKN4SMjK1/yrebYPovnb+p0tgCrIf0pZBWV+SpxMvLhO77y7G6okhjhTgUcbUFVIhlOFPdOaEJdDQHYQsH6MeMi3mjsSmOXZw48KfOYkjiIqpyjC+spTuCDrIZYUQ31NxHubJc1shvnHAyOOq3zRKc/m9DaretsRbhhwX8quG8zTTf3Ub7/WnDWWiPL0injlLfxzdkWEv4BfYE9nS9NwxP9eAQAAAABJRU5ErkJggg==';
+      // END FIRE ATLAS
+      function drawFireImpact(fx) {
+        if (!fireAtlas.complete || !fireAtlas.naturalWidth) return;
+        const elapsed = Math.round((fx.maxLife - fx.life) * 1000);
+        const frame = fireFrameEnds.findIndex(end => elapsed < end);
+        if (frame < 0) return;
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = 1;
+        ctx.drawImage(fireAtlas, frame*16, 0, 16, 16, Math.round(fx.x)-16, Math.round(fx.y)-16, 32, 32);
+      }
+
       function render() {
         if(debugRoomActive)updateTrainingReadout();
         ctx.clearRect(0, 0, camera.w, camera.h);
@@ -20616,6 +20634,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
               ctx.strokeStyle='#fff5b5';ctx.lineWidth=1.5+fx.level*.5;
               ctx.beginPath();ctx.arc(fx.x,fx.y,fx.radius*(.15+.72*(1-alpha)),0,Math.PI*2);ctx.stroke();
             }
+            if (fx.spellKey === 'fire' && fx.hit) drawFireImpact(fx);
           } else if (fx.spellKey === 'dark') {
             // A black detonation: opaque dark heart, fractured violet rim and
             // a fast expanding near-black shockwave. No change to damage/AOE.

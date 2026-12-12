@@ -23,7 +23,7 @@ if(!starter){
 player.gold=goldToBuyExp(levelCostExp(entry));
 openExpeditionEntry();
 if(!startExpedition(entry)||currentFloor!==1)throw Error('departure failed');
-const report={seed,engraving:activeRitualSeed,tier,build,entry,fps,limit,mana,entryGold:goldToBuyExp(player.restoredExp),
+const report={seed,engraving:activeRitualSeed,tier,build,entry,fps,limit,mana,dodge,kite,entryGold:goldToBuyExp(player.restoredExp),
               gear:{...player.equipment},floors:[],outcome:'timeout',cause:null};
 const allocate=()=>{
  if(!player.statPoints)return;
@@ -80,9 +80,47 @@ startMagicCast=(card,...args)=>{
  return ok;
 };
 const every=Math.round(fps/5);
+// Track exposure before hit/evade rolls. Multiple circles may overlap.
+const resolveCharge=finishOrdinaryEnemyCharge;
+finishOrdinaryEnemyCharge=(en,c)=>{
+ if(currentFloor<10&&en.hp>0&&(c.type==='large'||resolveHateActor(c.targetKey)===player)){
+  count(row,'charges');
+  if(Math.hypot(player.x-c.x,combatY(player)-c.y)<=c.radius)count(row,'inside');
+ }
+ return resolveCharge(en,c);
+};
+function avoidCharges(){
+ const zones=enemies.filter(e=>e.hp>0).map(e=>e.enemyCharge)
+   .filter(c=>c&&(c.type==='large'||resolveHateActor(c.targetKey)===player));
+ return retreat(zones,6);
+}
+function kiteMelee(){
+ if(playerIsCasting()||player.atkState!=='idle'||magicPursuit)return false;
+ const melee=enemies.filter(e=>e.hp>0&&e.normalAttackStyle!=='bow')
+   .map(e=>({x:e.x,y:combatY(e),radius:e.normalAttackRange}));
+ return retreat(melee,TILE);
+}
+function retreat(zones,buffer){
+ if(!zones.length)return false;
+ const yOffset=combatY(player)-player.y;
+ const margin=p=>Math.min(...zones.map(c=>Math.hypot(p.x-c.x,p.y+yOffset-c.y)-c.radius));
+ let best=margin(player),direction='';
+ if(best>buffer)return false;
+ // Estimate one input interval on a disposable footprint. Only WASD moves the player.
+ const step=player.speed*(player.slowTimer>0?.55:1)*every/fps;
+ for(const dir of ['a','d','w','s','aw','as','dw','ds']){
+  const p={x:player.x,y:player.y,footRadius:player.footRadius};
+  const scale=step/Math.sqrt(dir.length);
+  moveWithWalls(p,(dir.includes('d')-dir.includes('a'))*scale,(dir.includes('s')-dir.includes('w'))*scale);
+  const score=margin(p);
+  if(score>best){direction=dir;best=score}
+ }
+ for(const key of direction)keys[key]=true;
+ return !!direction;
+}
 for(let floor=1;floor<=11;floor++){
  if(currentFloor!==floor)throw Error('unexpected floor '+currentFloor);
- row={floor,method:dungeon.method,lv:player.lv,hp:player.hp,maxHp:player.maxHp,loss:0,healed:0,
+ row={floor,method:dungeon.method,lv:player.lv,hp:player.hp,mp:player.mp,maxHp:player.maxHp,loss:0,healed:0,
       used:{},allyCards:{},loot:{},xp:player.runExp,ticks:0};
  report.floors.push(row);
  if(floor===11){
@@ -101,10 +139,12 @@ for(let floor=1;floor<=11;floor++){
     for(const d of [...droppedItems])if(near(d)<=PICKUP_REACH&&totalCardCount()<deckLimit())collectDrop(d);
     const target=enemies.filter(e=>e.hp>0).sort((a,b)=>near(a)-near(b))[0];
     const danger=target?.enemyCharge;
-    keys.a=keys.d=false;
+    keys.w=keys.s=keys.a=keys.d=false;
     if(danger&&floor===10){
      if(Math.hypot(player.x-danger.x,combatY(player)-danger.y)<danger.radius+12)
       keys[danger.x>WORLD_W/2?'a':'d']=true;
+    }else if(dodge&&floor<10&&avoidCharges()){
+     count(row,'dodgeInputs');
     }else if(target){
      player.targetId=target.id;
      const potion=player.deck.find(c=>c.kind==='hp_pot');
@@ -114,7 +154,13 @@ for(let floor=1;floor<=11;floor++){
       const mp=player.deck.find(c=>c.kind==='mp_pot');
       if(mp&&consumePotion(mp))count(row.used,mp.kind);
      }
-     if(spell&&!magicPursuit)queueMagicCastWithPursuit(spell,target.x,target.y,0,target.id);
+     if(spell){
+      count(row,'spellChecks');
+      if(player.mp<spellMpCost(spell)){
+       count(row,'lowMp');
+       if(kite&&floor<10&&kiteMelee())count(row,'kiteInputs');
+      }else if(!magicPursuit)queueMagicCastWithPursuit(spell,target.x,target.y,0,target.id);
+     }
     }else if(!activeSeals.size&&!player.movePath.length&&!playerIsCasting()){
      player.movePath=findPath(player.x,player.y,(stairs.x+.5)*TILE,(stairs.y+.5)*TILE);
     }
@@ -127,10 +173,10 @@ for(let floor=1;floor<=11;floor++){
    }
    update(1/fps);
   }
-  keys.a=keys.d=false;
+  keys.w=keys.s=keys.a=keys.d=false;
  }
  row.companions=allies.filter(isHumanCompanion).map(a=>({name:a.name,hp:a.hp,lv:a.lv,cards:a.magicDeck?.length}));
- row.endHp=player.hp;row.endLv=player.lv;row.xp=player.runExp-row.xp;
+ row.endMp=player.mp;row.endHp=player.hp;row.endLv=player.lv;row.xp=player.runExp-row.xp;
  row.cleared=magicCircles.filter(c=>c.state==='done').length;
  console.log(JSON.stringify(row));
  if(player.dead){report.outcome='dead';beginSettlement(true);break}
