@@ -18153,7 +18153,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           if (en.atkCd > 0) en.atkCd = Math.max(0, en.atkCd - dt);
           if(en.specialCd>0)en.specialCd=Math.max(0,en.specialCd-dt);
           if(en.counterWindow>0){
-            en.counterWindow=Math.max(0,en.counterWindow-dt);
+            en.counterWindow=remainingSeconds(en.counterWindow,dt);
             en.bossQuickTimer=remainingSeconds(en.bossQuickTimer||0,dt);
             continue;
           }
