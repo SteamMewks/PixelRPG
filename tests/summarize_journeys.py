@@ -27,6 +27,7 @@ for file in sys.argv[1:]:
         if r.get('sweepReserve'):
             assert r['sweep'] and not any(f.get('sweepConflict') for f in r['floors'])
             build += '-reserve'
+        if r.get('sidestep'): build += '+sidestep'
         key = seed, tier, build, r['fps'], r.get('limit', 360)
         assert key not in seen, key
         seen.add(key)
@@ -45,6 +46,12 @@ for file in sys.argv[1:]:
             assert not floor.get('robeMp') or r['gear']['armor'] == 'mages_robe', key
             assert 0 <= floor.get('sweepConflict',0) <= floor.get('sweeps',0), key
             assert not floor.get('sweeps') or (r.get('sweep') and floor['sweepMp'] > 0), key
+            if r.get('arrows'):
+                resolved = sum(floor.get(k,0) for k in ('contacts','allyContacts','wallStops','expired'))
+                assert resolved <= floor.get('shots',0), key
+                assert floor.get('beforeInput',0)+floor.get('locked',0) <= floor.get('wounds',0) <= floor.get('contacts',0), key
+                assert 0 <= floor.get('arrowLoss',0) <= floor['loss'], key
+                assert not floor.get('sideInputs') or r.get('sidestep'), key
             cards.update(floor['used'])
         total = lambda k: sum(f[k] for f in levels)
         assert total('xp') == r['xp'] and total('ticks')/r['fps'] == r['seconds']
@@ -73,4 +80,9 @@ for group,runs in groups.items():
             for f in r['floors']:
                 counts.update({k: f.get(k, 0) for k in ('inside', 'charges', 'dodgeInputs', 'spellChecks', 'lowMp', 'kiteInputs', 'naturalMp', 'robeMp', 'sweeps', 'sweepMp', 'sweepConflict')})
         print(group, 'combat metrics', len(measured), dict(counts), file=sys.stderr)
+    observed = [r for r in runs if r.get('arrows')]
+    if observed:
+        metrics = ('shots','contacts','allyContacts','wallStops','expired','wounds','arrowLoss','beforeInput','locked','sideInputs')
+        totals = {k: sum(f.get(k,0) for r in observed for f in r['floors']) for k in metrics}
+        print(group, 'arrow metrics', len(observed), totals, file=sys.stderr)
 print('Total hours',sum(r['seconds'] for r in groups['all'])/3600,file=sys.stderr)

@@ -100,3 +100,20 @@ python tests/summarize_journeys.py baseline.jsonl sweep.jsonl > comparison.csv
 JSON の各階で sweeps は発動回数、sweepMp は発動前後のMP減少量、sweepConflict は発動前に選択魔法のMPが足りていて発動後に不足した回数。0なら省略。発動成功時は spellChecks と lowMp に含めない。競合はMP条件だけを表し、その時点で魔法が命中したはずとは限らない。結果は results/robe-on.jsonl と results/robe-sweep.jsonl で比較できる。
 
 比較の第3条件は `python tests/journey.py --builds magic --tiers 0 --robe --sweep-reserve`。魔力波を使用しても選択魔法1回分のMPが残る場合にだけ発動を試す。魔法を選択できない場合の予約は0。3条件は `python tests/summarize_journeys.py results/robe-{on,sweep,sweep-reserve}.jsonl` で集計できる。
+
+## 通常弓の接触と横移動
+
+```sh
+python tests/journey.py --builds magic --tiers 0 --robe --arrows > arrows.jsonl
+python tests/journey.py --builds magic --tiers 0 --robe --sidestep > side.jsonl
+python tests/summarize_journeys.py arrows.jsonl side.jsonl > paired.csv
+```
+
+--arrows は通常敵の矢だけを追跡する。鏡の矢と予告攻撃は含めない。--sidestep は計測に加え、現在位置に向かう矢があれば毎秒5回の操作時に最も近い弾道から横に離れる。拘束中、詠唱中、通常攻撃中は入力しない。退避入力を選んだ回は薬・魔法等を見送る。CSVでは +sidestep を付ける。
+
+通常敵は接近距離内で射線が通り、通常攻撃が可能なときに発射する。発射時の方向に毎秒560pxで進み、移動区間内の壁と最初の味方への接触を判定する。JSONの各階に次を記録し、0の項目は省略する。
+
+- shots は発射、contacts は主人公への接触、allyContacts は味方への接触。接触後に命中判定があり、発射元が死亡済みならダメージは発生しない。
+- wallStops と expired は接触せず消えた矢のうち、終点が通行不可のものとそれ以外。階終了時に飛行中の矢は発射数にだけ含める。
+- wounds は主人公のHPを減らした矢の数、arrowLoss はそのHP減少量。beforeInput は発射から被弾までに操作機会がなかった件数、locked は操作機会がすべて拘束・詠唱・通常攻撃中だった件数。残りも移動余地や着弾までの時間に制約がある。
+- sideInputs は横移動を指示した回数。移動成功数や回避数ではない。試行ごとに戦闘時間と敵構成が変わるため、発射数に対する接触・実被弾の割合と到達階を併記する。

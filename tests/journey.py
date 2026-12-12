@@ -20,13 +20,15 @@ args.add_argument('--robe-control', action='store_true',
 sweeps = args.add_mutually_exclusive_group()
 sweeps.add_argument('--sweep-reserve', action='store_true', help='use staff sweep only with MP left for the selected spell')
 sweeps.add_argument('--sweep', action='store_true', help='prioritize staff sweep against groups (magic presets only)')
+args.add_argument('--arrows', action='store_true', help='record ordinary enemy arrow outcomes')
+args.add_argument('--sidestep', action='store_true', help='record arrows and attempt a lateral dodge')
 args.add_argument('--trace', action='store_true')
 opt = args.parse_args()
 if (opt.sweep or opt.sweep_reserve) and not set(opt.builds) <= {'magic', 'magic-party'}:
     args.error('staff sweep requires --builds magic or magic-party')
 script = Path(__file__).with_suffix('.js').read_text()
 html = opt.html.read_text().replace('function startGame() {',
-    'window.journey=({seed,tier,build,fps,limit,mana,dodge,kite,robe,robeControl,sweep,reserve})=>{'+script+'};function startGame() {')
+    'window.journey=({seed,tier,build,fps,limit,mana,dodge,kite,robe,robeControl,sweep,reserve,arrows,sidestep})=>{'+script+'};function startGame() {')
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
     for seed in opt.seeds:
@@ -40,7 +42,7 @@ with sync_playwright() as pw:
                     page.on('console',lambda m:print(m.text,file=sys.stderr,flush=True))
                 start = time.monotonic()
                 page.goto('http://localhost/')
-                result = page.evaluate('options=>journey(options)',dict(seed=seed,tier=tier,build=build,fps=opt.fps,limit=opt.limit,mana=opt.mana,dodge=opt.dodge,kite=opt.kite,robe=opt.robe or opt.robe_control,robeControl=opt.robe_control,sweep=opt.sweep or opt.sweep_reserve,reserve=opt.sweep_reserve))
+                result = page.evaluate('options=>journey(options)',dict(seed=seed,tier=tier,build=build,fps=opt.fps,limit=opt.limit,mana=opt.mana,dodge=opt.dodge,kite=opt.kite,robe=opt.robe or opt.robe_control,robeControl=opt.robe_control,sweep=opt.sweep or opt.sweep_reserve,reserve=opt.sweep_reserve,arrows=opt.arrows or opt.sidestep,sidestep=opt.sidestep))
                 if errors:
                     raise RuntimeError(errors)
                 print(json.dumps(result,ensure_ascii=False),flush=True)

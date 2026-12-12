@@ -74,6 +74,65 @@ Object.defineProperty(player,'hp',{configurable:true,get:()=>health,set:v=>{
 }});
 const near=e=>Math.hypot(e.x-player.x,e.y-player.y);
 const count=(obj,k)=>obj[k]=(obj[k]||0)+1;
+// Observe ordinary arrows separately from mirror shots and charged attacks.
+const arrowState=new WeakMap();
+if(arrows){
+ report.arrows=true;
+ if(sidestep)report.sidestep=true;
+ const fire=fireOrdinaryEnemyArrow,impact=resolveOrdinaryEnemyArrowImpact,advance=updateArrows;
+ fireOrdinaryEnemyArrow=(enemy,angle)=>{
+  fire(enemy,angle);
+  arrowState.set(projectiles.at(-1),{});
+  count(row,'shots');
+ };
+ resolveOrdinaryEnemyArrowImpact=(pr,victim)=>{
+  const state=arrowState.get(pr),loss=row.loss;
+  state.contact=true;
+  impact(pr,victim);
+  if(victim!==player){count(row,'allyContacts');return}
+  count(row,'contacts');
+  if(row.loss>loss){
+   count(row,'wounds');
+   row.arrowLoss=(row.arrowLoss||0)+row.loss-loss;
+   if(!state.seen)count(row,'beforeInput');
+   else if(!state.free)count(row,'locked');
+  }
+ };
+ updateArrows=dt=>{
+  const tracked=projectiles.filter(p=>arrowState.has(p));
+  advance(dt);
+  for(const p of tracked){
+   if(projectiles.includes(p)||arrowState.get(p).contact)continue;
+   count(row,isWalkableTile(Math.floor(p.x/TILE),Math.floor(p.y/TILE))?'expired':'wallStops');
+  }
+ };
+}
+function reactToArrow(){
+ const free=!(player.bindTimer>0)&&!playerIsCasting()&&player.atkState==='idle';
+ let threat,soonest=Infinity;
+ for(const p of projectiles){
+  const state=arrowState.get(p);
+  if(!state)continue;
+  state.seen=true;
+  if(!free)continue;
+  state.free=true;
+  if(!sidestep||p.sourceEnemy.hp<=0)continue;
+  const speed=Math.hypot(p.vx,p.vy),ux=p.vx/speed,uy=p.vy/speed;
+  const dx=player.x-p.x,dy=combatY(player)-p.y;
+  const along=dx*ux+dy*uy,across=dx*uy-dy*ux;
+  if(along<0||Math.abs(across)>player.r+8||along>=soonest)continue;
+  threat={ux,uy,across};
+  soonest=along;
+ }
+ if(!threat)return false;
+ const {ux,uy,across}=threat;
+ // Move perpendicular to the incoming arrow, toward the closer safe side.
+ const side=across<0?-1:1;
+ const x=uy*side,y=-ux*side;
+ if(Math.abs(x)>.4)keys[x>0?'d':'a']=true;
+ if(Math.abs(y)>.4)keys[y>0?'s':'w']=true;
+ return true;
+}
 const describe=c=>c.spellKey||c.weaponKey||c.gearKey||c.kind;
 const originalCollect=collectDrop;
 collectDrop=d=>{
@@ -173,7 +232,9 @@ for(let floor=1;floor<=11;floor++){
     const target=enemies.filter(e=>e.hp>0).sort((a,b)=>near(a)-near(b))[0];
     const danger=target?.enemyCharge;
     keys.w=keys.s=keys.a=keys.d=false;
-    if(danger&&floor===10){
+    if(arrows&&reactToArrow()){
+     count(row,'sideInputs');
+    }else if(danger&&floor===10){
      if(Math.hypot(player.x-danger.x,combatY(player)-danger.y)<danger.radius+12)
       keys[danger.x>WORLD_W/2?'a':'d']=true;
     }else if(dodge&&floor<10&&avoidCharges()){
