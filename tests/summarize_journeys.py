@@ -24,6 +24,9 @@ for file in sys.argv[1:]:
             assert r['robe'] and not any(f.get('robeMp') for f in r['floors'])
             build += '-control'
         if r.get('sweep'): build += '+sweep'
+        if r.get('sweepReserve'):
+            assert r['sweep'] and not any(f.get('sweepConflict') for f in r['floors'])
+            build += '-reserve'
         key = seed, tier, build, r['fps'], r.get('limit', 360)
         assert key not in seen, key
         seen.add(key)

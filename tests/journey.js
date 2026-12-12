@@ -31,9 +31,12 @@ const report={seed,engraving:activeRitualSeed,tier,build,entry,fps,limit,mana,do
 if(sweep){
  if(!techniqueCurrentList().some(sk=>sk.id==='staff_sweep'))throw Error('staff sweep unavailable');
  report.sweep=true;
+ if(reserve)report.sweepReserve=true;
 }
 function trySweep(spell){
- if(!sweep||player.mp<(TECHNIQUE_BY_ID.staff_sweep.cost??1))return false;
+ if(!sweep)return false;
+ const reservedMp=reserve&&spell?spellMpCost(spell):0;
+ if(player.mp<(TECHNIQUE_BY_ID.staff_sweep.cost??1)+reservedMp)return false;
  const group=techniqueTargets(TECHNIQUE_TARGET_RANGES.staff_sweep);
  if(group.length<2)return false;
  const before=player.mp,cost=spell&&spellMpCost(spell);
