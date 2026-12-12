@@ -14112,12 +14112,13 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
 
         if (!isWalkableTile(gc, gr, ignoreMagicSeal) ||
             !canOccupy((gc+.5)*TILE,(gr+.5)*TILE,footRadius,ignoreMagicSeal)) {
+          const originCol = gc, originRow = gr;
           let found = false;
           let bestD = Infinity;
           for (let dr = -2; dr <= 2; dr++) {
             for (let dc = -2; dc <= 2; dc++) {
-              const nc = gc + dc;
-              const nr = gr + dr;
+              const nc = originCol + dc;
+              const nr = originRow + dr;
               if (isWalkableTile(nc, nr, ignoreMagicSeal) &&
                   canOccupy((nc+.5)*TILE,(nr+.5)*TILE,footRadius,ignoreMagicSeal)) {
                 const d = Math.hypot(dc, dr);
