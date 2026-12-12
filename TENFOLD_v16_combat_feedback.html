@@ -12687,9 +12687,24 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
             for(const orb of mc.pendingSummons)nearest=Math.min(nearest,Math.hypot(px-orb.tx,py-orb.ty));
             cells.push({x:px,y:py,score:nearest+Math.random()*TILE});
           }
-        cells.sort((a,b)=>b.score-a.score);
-        const good=cells.filter(c=>c.score>TILE*1.8);
-        const candidates=good.length?good:cells;
+        // A winding corridor can leave and re-enter the same seal. Prefer
+        // spawns connected to the player without a trip outside the arena.
+        const zone=activeSeals.get(mc.id)?.zoneSet;
+        const start=Math.floor(player.y/TILE)*MAP_COLS+Math.floor(player.x/TILE);
+        let local=cells;
+        if(zone?.has(start)){
+          const connected=new Set([start]);
+          for(const tile of connected){
+            for(const next of [tile-1,tile+1,tile-MAP_COLS,tile+MAP_COLS]){
+              if(zone.has(next))connected.add(next);
+            }
+          }
+          const reachable=cells.filter(p=>connected.has(Math.floor(p.y/TILE)*MAP_COLS+Math.floor(p.x/TILE)));
+          if(reachable.length)local=reachable;
+        }
+        local.sort((a,b)=>b.score-a.score);
+        const good=local.filter(c=>c.score>TILE*1.8);
+        const candidates=good.length?good:local;
         if(candidates.length)return candidates[Math.floor(Math.random()*Math.min(5,candidates.length))];
         return {x:mc.x,y:mc.y};
       }
