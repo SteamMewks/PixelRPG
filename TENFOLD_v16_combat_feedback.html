@@ -6790,12 +6790,15 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           techniqueState.globalLock>0?'硬直中':
           ready?'使用可能':'使用不可'};
       }
+      function setHudText(node,text){
+        if(node.textContent!==text)node.textContent=text;
+      }
       function renderTechniqueCardStates(){
         for(const btn of document.querySelectorAll('[data-tech-id]')){
           const id=btn.dataset.techId;
           const state=techniqueReadiness(id);
           const el=btn.querySelector('[data-tech-status]');
-          if(el)el.textContent=`MP${state.cost} · ${state.text}`;
+          if(el)setHudText(el,`MP${state.cost} · ${state.text}`);
           // Keep the default village lock; the skill is never usable in town.
           btn.disabled=!state.ready;
           btn.classList.toggle('technique-on-cooldown',state.cooldown>0);
@@ -7919,6 +7922,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         if(!(ally.koRemaining>0)){
           clearAilments(ally);
           ally.hp=0;ally.koRemaining=ADVENTURER_KO_SECONDS;
+          ally.magicCast=null; // A revived companion must not finish a pre-KO spell.
           ally.atkState='idle';ally.atkTimer=0;ally.targetId=null;
           addPopup(ally.x,ally.y-48,`${ally.name} 戦闘不能 60秒`,'#fda4af',13);
         }
@@ -12189,9 +12193,11 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         if(al.adventurerWeapon!=='staff'||al.magicCast)return false;
         const deck=al.magicDeck||[];
         const dx=target.x-al.x,dy=combatY(target)-combatY(al),distance=Math.hypot(dx,dy);
-        let choices=deck.map((c,i)=>({card:c,index:i})).filter(o=>
-          o.card.kind==='magic'&&MAGIC_SPELLS[o.card.spellKey]&&
-          spellMpCost(o.card)<=al.mp&&distance<=spellReachPx(MAGIC_SPELLS[o.card.spellKey],o.card)+target.r);
+        const inRange=deck.map((card,index)=>({card,index})).filter(({card})=>
+          card.kind==='magic'&&MAGIC_SPELLS[card.spellKey]&&
+          distance<=spellReachPx(MAGIC_SPELLS[card.spellKey],card)+target.r);
+        if(!inRange.length)return false;
+        const choices=inRange.filter(({card})=>spellMpCost(card)<=al.mp);
         if(!choices.length){
           const potionIdx=deck.findIndex(c=>c.kind==='mp_pot');
           if(potionIdx>=0&&al.mp<al.maxMp&&al.magicPotionCd<=0){
@@ -13909,7 +13915,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           passage.hidden=true;
           checkpointReturn.hidden=true;
           floorMarker.hidden=false;
-          floorMarker.textContent='DEBUG ROOM｜地形実験';
+          setHudText(floorMarker,'DEBUG ROOM｜地形実験');
           return;
         }
         const atEntrance = dungeon && atTile(dungeon.entrance);
@@ -13922,7 +13928,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         passage.hidden = !visible;
         checkpointReturn.hidden = !(dungeon && !activeSeals.size && atStairs && checkpointFloor() && !mirrorBossAlive());
         floorMarker.hidden = !dungeon;
-        if (dungeon) floorMarker.textContent = `${currentFloor}F / 11F｜${challengeDifficulty.name} Lv${challengeEntryLevel}｜EXP ${player.runExp}`;
+        if (dungeon) setHudText(floorMarker,`${currentFloor}F / 11F｜${challengeDifficulty.name} Lv${challengeEntryLevel}｜EXP ${player.runExp}`);
         const label = !dungeon ? '10階層チャレンジへ出発' :
           rewardExit?'🎁 報酬を確定して村へ帰還':`${currentFloor + 1}Fへ下る`;
         if (passage.textContent !== label) passage.textContent = label;
@@ -15279,11 +15285,23 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         // Otherwise existing target tracking handles approach on the next update.
         tryStartAttack(attacker);
       }
+      function playerShotBlocked(enemy, distance) {
+        if(!WEAPONS[player.weaponType]?.isRanged)return false;
+        // Test only the flight from arrow spawn to first hitbox contact.
+        // Coarse line checks miss tile corners that stop updateArrows.
+        const end=distance-enemy.r-12;
+        if(end<=16)return false;
+        const dx=(enemy.x-player.x)/distance,dy=(combatY(enemy)-combatY(player))/distance;
+        for(let d=17;d<end;d++){
+          if(!isWalkableTile(Math.floor((player.x+dx*d)/TILE),Math.floor((combatY(player)+dy*d)/TILE)))return true;
+        }
+        return false;
+      }
       function tryStartAttack(enemy) {
         if(player.bindTimer>0)return false;
         if (player.atkState !== 'idle' || player.atkCooldown > 0 || player.dead) return;
         const dist = combatDistance(player, enemy);
-        if (dist <= player.atkRange + enemy.r) {
+        if (dist <= player.atkRange + enemy.r && !playerShotBlocked(enemy,dist)) {
           player.aimAngle = Math.atan2(combatY(enemy) - combatY(player), enemy.x - player.x);
           player.facing = Math.cos(player.aimAngle) >= 0 ? 1 : -1;
           swingWeapon = WEAPONS[player.weaponType];
@@ -16677,10 +16695,10 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       let mpSpendAnimationSerial = 0;
       let mpSpendFinishTimer = null;
       function updateHud() {
-        lvCircle.textContent = `${player.lv}`;
+        setHudText(lvCircle,`${player.lv}`);
         const statBadge = document.getElementById('stat-pending-badge');
         statBadge.hidden = player.statPoints <= 0;
-        statBadge.textContent = player.statPoints > 0 ? `能力 +${player.statPoints}` : '';
+        setHudText(statBadge,player.statPoints > 0 ? `能力 +${player.statPoints}` : '');
         // Initialize without sweeping in from the markup's 100% placeholder.
         if (!hpGaugeInitialized) hpFill.style.transition = 'none';
         hpFill.style.width = `${Math.max(0, Math.min(100, (player.hp / Math.max(1, player.maxHp)) * 100))}%`;
@@ -16688,7 +16706,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           hpGaugeInitialized = true;
           requestAnimationFrame(() => { hpFill.style.transition = ''; });
         }
-        hpText.textContent = `HP ${Math.ceil(player.hp)}/${player.maxHp}`;
+        setHudText(hpText,`HP ${Math.ceil(player.hp)}/${player.maxHp}`);
         expFill.style.width = player.lv>=PLAYER_LEVEL_CAP?"100%":`${Math.min(100, (player.exp / player.nextExp) * 100)}%`;
 
         // MP number is immediate, while the spent flame icons flash in sequence.
@@ -17807,7 +17825,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
 
           if (target && !techniquePursuit && !castingNow && !manualMoving && player.atkState === 'idle') {
             const distToTarget = combatDistance(player, target);
-            if (distToTarget <= Math.max(18, player.atkRange + target.r - 4)) {
+            if (distToTarget <= Math.max(18, player.atkRange + target.r - 4) && !playerShotBlocked(target,distToTarget)) {
               player.movePath = [];
               player.isMoving = false;
               tryStartAttack(target);
