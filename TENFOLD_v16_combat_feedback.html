@@ -6326,7 +6326,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         for(const seal of activeSeals.values()){
           if(seal===selected&&!player.isMoving&&player.atkState==='idle'){
             seal.escapeTimer+=dt;
-            if(seal.escapeTimer>=ESCAPE_HOLD_SECONDS)releaseCircleSeal(seal.mc,true);
+            if(seal.escapeTimer+1e-9>=ESCAPE_HOLD_SECONDS)releaseCircleSeal(seal.mc,true);
           }else seal.escapeTimer=0;
         }
       }
