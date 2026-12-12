@@ -9147,8 +9147,8 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
 
         if(!en.enemySpells?.length)return;
         en.enemyMagicRegenTimer=(en.enemyMagicRegenTimer||0)+dt;
-        if(en.enemyMagicRegenTimer>=3){
-          const count=Math.floor(en.enemyMagicRegenTimer/3);
+        if(en.enemyMagicRegenTimer+1e-9>=3){
+          const count=Math.floor((en.enemyMagicRegenTimer+1e-9)/3);
           en.enemyMagicRegenTimer-=count*3;
           en.mp=Math.min(en.maxMp,en.mp+count);
         }
