@@ -47,5 +47,22 @@ with sync_playwright() as pw:
     print('release, after 250ms:', released)
     assert 0 < released[0] < released[1]
     assert not page.evaluate('window.clicked')
+    # Chromium can consume a tap while scrolling to stop the flick.
+    page.wait_for_timeout(1000)
     page.touchscreen.tap(240, y)
-    page.wait_for_function('window.clicked', timeout=1500)
+    page.wait_for_timeout(500)
+    assert page.evaluate('window.clicked')
+
+    # A second stationary touch must not steal an in-progress deck swipe.
+    bar.evaluate('el => {el.scrollLeft = 0; window.clicked = false;}')
+    touch('Start', 250)
+    touch('Move', 210)
+    touch('Start', 210, 110)
+    touch('Move', 150, 110)
+    touch('Move', 125, 110)
+    distance = bar.evaluate('el => el.scrollLeft')
+    touch('End')
+    page.wait_for_timeout(400)
+    print('two-finger drag, click received:', distance, page.evaluate('window.clicked'))
+    assert distance == 125
+    assert not page.evaluate('window.clicked')

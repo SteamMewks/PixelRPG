@@ -11383,6 +11383,8 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         cardSwipe.inertia = 0;
       };
       quickDeckBar.addEventListener('pointerdown', (e) => {
+        // A second finger on the deck must not take over an existing swipe.
+        if (cardSwipe.id !== null && e.pointerType === 'touch' && !e.isPrimary) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         stopCardInertia();
         cardSwipe.id = e.pointerId;
