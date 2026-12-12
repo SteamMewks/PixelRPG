@@ -33,4 +33,5 @@ for(let seed=1;seed<=256;seed++){
  if(!applyAilment(u,'dark'))result.immune++;
  if(player.hp!==1+6*(player.stats.VIT+2)||player.mp!==Math.floor(player.maxMp/4))result.regen++;
 }
+const crossing={hp:10,bindTimer:.01};tickAilments(crossing,.04);result.crossing=crossing.stunRecovery;
 return result;

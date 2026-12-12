@@ -5017,7 +5017,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       }
       function tickAilments(unit,dt){
         if(unit.hp<=0)return;
-        if(unit.stunRecovery>0)unit.stunRecovery=Math.max(0,unit.stunRecovery-dt);
+        if(unit.stunRecovery>0)unit.stunRecovery=remainingSeconds(unit.stunRecovery,dt);
         if(unit.heatTimer>0){
           unit.heatNext-=Math.min(dt,unit.heatTimer);
           while(unit.heatNext<=1e-8){
@@ -5030,10 +5030,10 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           if(!(unit[timer]>0))continue;
           unit[timer]-=dt;
           if(unit[timer]>1e-8)continue;
+          if(timer==='bindTimer')unit.stunRecovery=3+Math.min(0,unit[timer]);
           unit[timer]=0;
           if(timer==='curseTimer')syncLuckCurse(unit);
           if(timer==='shockTimer'&&unit===player)refreshPlayerStats(false);
-          if(timer==='bindTimer')unit.stunRecovery=3;
         }
       }
 
