@@ -1,5 +1,6 @@
 """Interrupted re-aiming must preserve the selected target through confirmation."""
 from pathlib import Path
+import sys
 from playwright.sync_api import sync_playwright
 
 script = """
@@ -23,7 +24,10 @@ window.castState = () => {
 };
 """
 with sync_playwright() as pw:
-    html = next(Path(__file__).resolve().parents[1].glob('TENFOLD*.html')).read_text()
+    version = '--v19' in sys.argv
+    root = Path(__file__).resolve().parents[1]
+    game = root / 'magic19/PIXEL_QUEST_v19.html' if version else next(root.glob('TENFOLD*.html'))
+    html = game.read_text()
     source = html.replace('function startGame() {', script+'function startGame() {')
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
     page = browser.new_page(viewport=dict(width=390,height=844),has_touch=True,is_mobile=True)
@@ -38,7 +42,7 @@ with sync_playwright() as pw:
         if kind in ('End','Cancel'):
             page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
 
-    for spell in ['fire', 'thunder']:
+    for spell in (['heal'] if version else []) + ['fire', 'thunder']:
         page.goto('http://localhost/')
         page.evaluate('setupAim', spell)
         touch('Start', (150,300))

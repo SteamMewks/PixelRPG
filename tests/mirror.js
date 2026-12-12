@@ -12,6 +12,10 @@ for(const d of CHALLENGE_DIFFICULTIES){
    const hp=boss.hp=boss.maxHp*fraction;
    const expected=d.tier===3&&fraction<.5&&fraction>.3;
    resolveEnemySpell(boss,{spellKey,magicLevel:1},boss);
+   if(spellKey==='holycircle'&&typeof supportBook!=='undefined'){
+    if(boss.hp!==hp||!boss.boons?.holycircle||boss.mirrorHeals)throw Error('holy buff');
+    checks++;continue;
+   }
    if((boss.hp>hp)!==expected)throw Error([d.id,spellKey,fraction]);
    checks++;
   }

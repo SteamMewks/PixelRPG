@@ -7,6 +7,7 @@ const keys=Object.keys(attackBook);
 const round=v=>Number(v.toFixed(3));
 function setup(int=1,dex=1,seed='measure'){
   Math.random=circlePlacementRng(seed);
+  if(typeof clearSupport==="function")clearSupport(player); // Independent attack trials after support casts.
   Object.assign(player,structuredClone(base));
   Object.assign(player.stats,{INT:int,DEX:dex});
   player.equipment.rightHand='staff';player.equipment.leftHand=null;
