@@ -20137,14 +20137,19 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       const fireAtlas = new Image();
       fireAtlas.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAABQklEQVR4nO1X0QqDMAz0K/wlP8gfFvYVItI9BbJwiXdax8YWGIz2kl6uMW2H4W+fa+s8Nha7L9MLdp3HFseymAi3L1Njscgy7kpOkl0ha/4ejwTMREXrZ3zQ+FtFqbAxOZWwx6/z2Nr2ePHP4rFcewpFxVIqyPDmsy9Ta9sDisoQ8/4+rmJVkmfiyVbteOVjydvPi8pUZBTMqjGO+f9KZSIe3T9jL4LSeKN4SMjK1/yrebYPovnb+p0tgCrIf0pZBWV+SpxMvLhO77y7G6okhjhTgUcbUFVIhlOFPdOaEJdDQHYQsH6MeMi3mjsSmOXZw48KfOYkjiIqpyjC+spTuCDrIZYUQ31NxHubJc1shvnHAyOOq3zRKc/m9DaretsRbhhwX8quG8zTTf3Ub7/WnDWWiPL0injlLfxzdkWEv4BfYE9nS9NwxP9eAQAAAABJRU5ErkJggg==';
       // END FIRE ATLAS
-      function drawFireImpact(fx) {
-        if (!fireAtlas.complete || !fireAtlas.naturalWidth) return;
+      // BEGIN DARK ATLAS
+      const darkFrameEnds = [50, 100, 150, 200, 250];
+      const darkAtlas = new Image();
+      darkAtlas.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAAA6UlEQVR4nO2W0Q2DMAxEUdeq1P4xESswT2ZgCKZgCPcrkhXVycWH0qRwXwiwY78LxNN0q42WeZNf19CjHvGiBOj5frkhXgL+Mm8SVjEbPXb7mc7x7X5YRRiIwxgQVhEElCXLhJqcKaySsX8nxITcjkqBeQzV+buEz+wKJM4yAf0V6PrYL8obm5W3KKaZ2lhtwrFLteHRBHhdprmz87A5WHi6DmjXs6ekzsPE5w4hT+4Ikemv2QRQWsgDQe9EDwS9XhejUA0E5hCw3u0CAqLcPwiBkDulUQjDwEqFjCjoKHFeVYPp0s3faqsPoWAppJnjTAUAAAAASUVORK5CYII=';
+      // END DARK ATLAS
+      function drawSpellImpact(fx, atlas, frameEnds) {
+        if (!atlas.complete || !atlas.naturalWidth) return;
         const elapsed = Math.round((fx.maxLife - fx.life) * 1000);
-        const frame = fireFrameEnds.findIndex(end => elapsed < end);
+        const frame = frameEnds.findIndex(end => elapsed < end);
         if (frame < 0) return;
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha = 1;
-        ctx.drawImage(fireAtlas, frame*16, 0, 16, 16, Math.round(fx.x)-16, Math.round(fx.y)-16, 32, 32);
+        ctx.drawImage(atlas, frame*16, 0, 16, 16, Math.round(fx.x)-16, Math.round(fx.y)-16, 32, 32);
       }
 
       function render() {
@@ -20667,7 +20672,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
               ctx.strokeStyle='#fff5b5';ctx.lineWidth=1.5+fx.level*.5;
               ctx.beginPath();ctx.arc(fx.x,fx.y,fx.radius*(.15+.72*(1-alpha)),0,Math.PI*2);ctx.stroke();
             }
-            if (fx.spellKey === 'fire' && fx.hit) drawFireImpact(fx);
+            if (fx.spellKey === 'fire' && fx.hit) drawSpellImpact(fx, fireAtlas, fireFrameEnds);
           } else if (fx.spellKey === 'dark') {
             // A black detonation: opaque dark heart, fractured violet rim and
             // a fast expanding near-black shockwave. No change to damage/AOE.
@@ -20710,6 +20715,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
               ctx.beginPath();ctx.moveTo(cx+Math.cos(ang)*near,cy+Math.sin(ang)*near);
               ctx.lineTo(cx+Math.cos(ang+.11)*far,cy+Math.sin(ang+.11)*far);ctx.stroke();
             }
+            if (fx.hit) drawSpellImpact(fx, darkAtlas, darkFrameEnds);
           } else if (fx.spellKey === 'metal') {
             ctx.globalAlpha=alpha*.58;
             ctx.strokeStyle='#b7bec6';ctx.lineWidth=Math.max(4,(fx.width||16)*1.7);
