@@ -15282,11 +15282,23 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         // Otherwise existing target tracking handles approach on the next update.
         tryStartAttack(attacker);
       }
+      function playerShotBlocked(enemy, distance) {
+        if(!WEAPONS[player.weaponType]?.isRanged)return false;
+        // Test only the flight from arrow spawn to first hitbox contact.
+        // Coarse line checks miss tile corners that stop updateArrows.
+        const end=distance-enemy.r-12;
+        if(end<=16)return false;
+        const dx=(enemy.x-player.x)/distance,dy=(combatY(enemy)-combatY(player))/distance;
+        for(let d=17;d<end;d++){
+          if(!isWalkableTile(Math.floor((player.x+dx*d)/TILE),Math.floor((combatY(player)+dy*d)/TILE)))return true;
+        }
+        return false;
+      }
       function tryStartAttack(enemy) {
         if(player.bindTimer>0)return false;
         if (player.atkState !== 'idle' || player.atkCooldown > 0 || player.dead) return;
         const dist = combatDistance(player, enemy);
-        if (dist <= player.atkRange + enemy.r) {
+        if (dist <= player.atkRange + enemy.r && !playerShotBlocked(enemy,dist)) {
           player.aimAngle = Math.atan2(combatY(enemy) - combatY(player), enemy.x - player.x);
           player.facing = Math.cos(player.aimAngle) >= 0 ? 1 : -1;
           swingWeapon = WEAPONS[player.weaponType];
@@ -17810,7 +17822,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
 
           if (target && !techniquePursuit && !castingNow && !manualMoving && player.atkState === 'idle') {
             const distToTarget = combatDistance(player, target);
-            if (distToTarget <= Math.max(18, player.atkRange + target.r - 4)) {
+            if (distToTarget <= Math.max(18, player.atkRange + target.r - 4) && !playerShotBlocked(target,distToTarget)) {
               player.movePath = [];
               player.isMoving = false;
               tryStartAttack(target);
