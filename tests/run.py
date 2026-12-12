@@ -10,4 +10,6 @@ with sync_playwright() as pw:
  for seed in range(1,13):
   for weapon in ['dagger','staff']:
    p.goto('http://localhost/')
-   print(seed,weapon,p.evaluate('([s,w])=>check(s,w)',[seed,weapon]),flush=True)
+   row=p.evaluate('([s,w])=>check(s,w)',[seed,weapon])
+   print(seed,weapon,row,flush=True)
+   assert row[1:3]==[20,0] and row[4]=='done' and row[-1]==0
