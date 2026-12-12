@@ -17,15 +17,15 @@ function setup(seed,weapon,ally){
 }
 const out={};
 for(const weapon of ['dagger','sword','bow','staff'])for(const ally of [false,true]){
- let wins=0,ticks=0,loss=0,xp=0;
+ let dead=0,timeout=0,wins=0,ticks=0,loss=0,xp=0;
  for(let seed=1;seed<=32;seed++){
   const en=setup(seed,weapon,ally);
   if(player.weaponType!==weapon)throw Error(weapon);
   for(let i=0;i<600&&enemies.includes(en)&&!player.dead;i++){update(1/30);ticks++}
-  if(!enemies.includes(en))wins++;
+  if(!enemies.includes(en))wins++;else if(player.dead)dead++;else timeout++;
   loss+=player.maxHp-player.hp;xp+=player.runExp;
  }
- out[weapon+ally]=[wins,ticks/960,loss/32,xp/32];
+ out[weapon+ally]=[wins,ticks/960,loss/32,xp/32,dead,timeout];
 }
 setup(1,'dagger',true);
 const a=allies[0];
