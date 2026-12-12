@@ -13473,27 +13473,29 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         });
         ritualButtons.push(btn);ritualGrid.appendChild(btn);
       }
-      let ritualPainting=false,ritualPaintValue=true;
+      let ritualPointerId=null,ritualPaintValue=true;
       function ritualPaintIndex(index){
         if(!Number.isInteger(index)||index<0||index>=64||ritualCenter(index))return;
         if(ritualPixels[index]!==ritualPaintValue){ritualPixels[index]=ritualPaintValue;refreshRitualUI();}
       }
       ritualGrid.addEventListener('pointerdown',event=>{
-        if(event.button!==0 || event.target===ritualGrid)return;
+        if(ritualPointerId!==null || event.button!==0 || event.target===ritualGrid)return;
         const index=Number(event.target.dataset.index);
         if(ritualCenter(index))return;
-        event.preventDefault();ritualPainting=true;ritualPaintValue=!ritualPixels[index];
+        event.preventDefault();ritualPointerId=event.pointerId;ritualPaintValue=!ritualPixels[index];
         ritualPaintIndex(index);
         ritualGrid.setPointerCapture?.(event.pointerId);
       });
       ritualGrid.addEventListener('pointermove',event=>{
-        if(!ritualPainting)return;
+        if(event.pointerId!==ritualPointerId)return;
         event.preventDefault();
         const under=document.elementFromPoint(event.clientX,event.clientY);
         const pixel=under?.closest?.('.ritual-pixel');
         if(pixel && ritualGrid.contains(pixel))ritualPaintIndex(Number(pixel.dataset.index));
       });
-      function stopRitualPainting(){ritualPainting=false;}
+      function stopRitualPainting(event){
+        if(event.pointerId===ritualPointerId)ritualPointerId=null;
+      }
       ritualGrid.addEventListener('pointerup',stopRitualPainting);
       ritualGrid.addEventListener('pointercancel',stopRitualPainting);
       ritualGrid.addEventListener('lostpointercapture',stopRitualPainting);
