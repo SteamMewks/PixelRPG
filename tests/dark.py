@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 script = """
-window.darkScene = async () => {
+window.darkScene = async (stressLevel=0) => {
   cancelAnimationFrame(rafId);
   await darkAtlas.decode();
   Math.random=circlePlacementRng('dark-scene');
@@ -16,7 +16,36 @@ window.darkScene = async () => {
   enemies.push(en);
   en.hp=en.maxHp=9999;
   const cast={spellKey:'dark',magicLevel:1,tx:en.x,ty:combatY(en)};
-  const calls=[], draw=ctx.drawImage.bind(ctx);
+  const draw=ctx.drawImage.bind(ctx);
+  if(stressLevel){
+    // A synthetic upper load, without casting delays or MP costs.
+    let count=0, peak=0, images=0;
+    const frames=[0,0,0,0,0], hits=[];
+    window.Image=new Proxy(window.Image,{
+      construct(target,args){ images++; return new target(...args); }
+    });
+    ctx.drawImage=(img,...args)=>{
+      if(img===darkAtlas){ count++; frames[args[0]/16]++; }
+      draw(img,...args);
+    };
+    for(let ms=0;ms<=2000;ms+=10){
+      if(ms)update(.01);
+      if(ms<=1100 && ms%100===0){
+        for(let n=0;n<8;n++){
+          executeMagicSpell({...cast,magicLevel:stressLevel,tx:en.x,ty:combatY(en)});
+          const fx=magicEffects.at(-1);
+          if(!fx.hit || fx.level!==stressLevel)throw Error('invalid hit at '+ms);
+          hits.push(ms);
+        }
+      }
+      count=0;
+      render();
+      if(count!==hits.filter(t=>ms-t<250).length)throw Error('frame count at '+ms);
+      peak=Math.max(peak,count);
+    }
+    return {peak,frames,images,remaining:magicEffects.filter(f=>f.spellKey==='dark').length};
+  }
+  const calls=[];
   let enabled=true;
   ctx.drawImage=(img,...args)=>{
     if(img===darkAtlas){
@@ -74,3 +103,9 @@ with sync_playwright() as pw:
     assert result['calls']==list(range(5))
     if len(sys.argv)>1:
         Path(sys.argv[1]).write_bytes(base64.b64decode(result['png'].split(',')[1]))
+
+    for level in (1, 3):
+        page.reload()
+        load = page.evaluate('level => darkScene(level)', level)
+        print(level, load)
+        assert load == dict(peak=24, frames=[480]*5, images=0, remaining=0)
