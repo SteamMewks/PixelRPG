@@ -12189,9 +12189,11 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         if(al.adventurerWeapon!=='staff'||al.magicCast)return false;
         const deck=al.magicDeck||[];
         const dx=target.x-al.x,dy=combatY(target)-combatY(al),distance=Math.hypot(dx,dy);
-        let choices=deck.map((c,i)=>({card:c,index:i})).filter(o=>
-          o.card.kind==='magic'&&MAGIC_SPELLS[o.card.spellKey]&&
-          spellMpCost(o.card)<=al.mp&&distance<=spellReachPx(MAGIC_SPELLS[o.card.spellKey],o.card)+target.r);
+        const inRange=deck.map((card,index)=>({card,index})).filter(({card})=>
+          card.kind==='magic'&&MAGIC_SPELLS[card.spellKey]&&
+          distance<=spellReachPx(MAGIC_SPELLS[card.spellKey],card)+target.r);
+        if(!inRange.length)return false;
+        const choices=inRange.filter(({card})=>spellMpCost(card)<=al.mp);
         if(!choices.length){
           const potionIdx=deck.findIndex(c=>c.kind==='mp_pot');
           if(potionIdx>=0&&al.mp<al.maxMp&&al.magicPotionCd<=0){
