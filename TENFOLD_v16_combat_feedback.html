@@ -6793,6 +6793,9 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       function setHudText(node,text){
         if(node.textContent!==text)node.textContent=text;
       }
+      function setHudHidden(node,hidden){
+        if(node.hidden!==hidden)node.hidden=hidden;
+      }
       function renderTechniqueCardStates(){
         for(const btn of document.querySelectorAll('[data-tech-id]')){
           const id=btn.dataset.techId;
@@ -6800,10 +6803,13 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           const el=btn.querySelector('[data-tech-status]');
           if(el)setHudText(el,`MP${state.cost} · ${state.text}`);
           // Keep the default village lock; the skill is never usable in town.
-          btn.disabled=!state.ready;
+          if(btn.disabled===state.ready)btn.disabled=!state.ready;
           btn.classList.toggle('technique-on-cooldown',state.cooldown>0);
           const sk=TECHNIQUE_BY_ID[id];
-          if(sk)btn.title=`${sk.name}：${sk.desc}｜消費MP${sk.cost??1}｜CD ${sk.cd}秒｜${state.text}`;
+          if(sk){
+            const title=`${sk.name}：${sk.desc}｜消費MP${sk.cost??1}｜CD ${sk.cd}秒｜${state.text}`;
+            if(btn.title!==title)btn.title=title;
+          }
         }
       }
       const TECHNIQUE_BUFF_FAMILY=Object.freeze({evade:'dagger',haste:'dagger',parry:'sword',aura:'sword',
@@ -12499,8 +12505,33 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       }
       function showAttackDamage(target,y,damage,element,critical,color,size){
         const hit=resolveElementHit(element,target.element,target.race);
+        const start=popups.length;
         if(critical)addCriticalPopup(target.x,y,damage,false,hit.element);
         else addPopup(target.x,y,String(damage),color,size);
+        // Split a close pair of ordinary hits without consuming extra random draws.
+        const label=popups[start];
+        if(!critical && label?.kind==='damage' && target.id!=null){
+          label.hitTarget=target.id;
+          for(let i=start-1;i>=0;i--){
+            const prior=popups[i];
+            if(prior.age>.15)break;
+            if(prior.hitTarget!==target.id)continue;
+            if(!prior.paired && Math.abs(prior.x-label.x)<32){
+              const side=Math.sign(prior.vx);
+              const gap=Math.ceil(.52*(prior.size*prior.text.length+label.size*label.text.length))+6;
+              const shift=(gap-side*(prior.x-label.x))/2;
+              // Leave the original trajectories near either viewport edge.
+              const margin=gap+12;
+              if(shift>0 && label.x-camera.x>margin && camera.x+camera.viewW-label.x>margin){
+                prior.x+=side*shift;
+                label.x-=side*shift;
+                label.vx=-side*Math.abs(label.vx);
+                prior.paired=label.paired=true;
+              }
+            }
+            break;
+          }
+        }
         if(damage>0&&hit.resistance<0)showElementHit(target,hit.element,'弱点',.75);
       }
       function addCriticalPopup(x, y, amount, received=false, element) {
@@ -13467,27 +13498,29 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         });
         ritualButtons.push(btn);ritualGrid.appendChild(btn);
       }
-      let ritualPainting=false,ritualPaintValue=true;
+      let ritualPointerId=null,ritualPaintValue=true;
       function ritualPaintIndex(index){
         if(!Number.isInteger(index)||index<0||index>=64||ritualCenter(index))return;
         if(ritualPixels[index]!==ritualPaintValue){ritualPixels[index]=ritualPaintValue;refreshRitualUI();}
       }
       ritualGrid.addEventListener('pointerdown',event=>{
-        if(event.button!==0 || event.target===ritualGrid)return;
+        if(ritualPointerId!==null || event.button!==0 || event.target===ritualGrid)return;
         const index=Number(event.target.dataset.index);
         if(ritualCenter(index))return;
-        event.preventDefault();ritualPainting=true;ritualPaintValue=!ritualPixels[index];
+        event.preventDefault();ritualPointerId=event.pointerId;ritualPaintValue=!ritualPixels[index];
         ritualPaintIndex(index);
         ritualGrid.setPointerCapture?.(event.pointerId);
       });
       ritualGrid.addEventListener('pointermove',event=>{
-        if(!ritualPainting)return;
+        if(event.pointerId!==ritualPointerId)return;
         event.preventDefault();
         const under=document.elementFromPoint(event.clientX,event.clientY);
         const pixel=under?.closest?.('.ritual-pixel');
         if(pixel && ritualGrid.contains(pixel))ritualPaintIndex(Number(pixel.dataset.index));
       });
-      function stopRitualPainting(){ritualPainting=false;}
+      function stopRitualPainting(event){
+        if(event.pointerId===ritualPointerId)ritualPointerId=null;
+      }
       ritualGrid.addEventListener('pointerup',stopRitualPainting);
       ritualGrid.addEventListener('pointercancel',stopRitualPainting);
       ritualGrid.addEventListener('lostpointercapture',stopRitualPainting);
@@ -13914,9 +13947,9 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       }
       function refreshPassage() {
         if (debugRoomActive) {
-          passage.hidden=true;
-          checkpointReturn.hidden=true;
-          floorMarker.hidden=false;
+          setHudHidden(passage,true);
+          setHudHidden(checkpointReturn,true);
+          setHudHidden(floorMarker,false);
           setHudText(floorMarker,'DEBUG ROOM｜地形実験');
           return;
         }
@@ -13927,9 +13960,9 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         const visible = !activeSeals.size && (dungeon
           ? (rewardExit ? challengeRewardClaimed : (atStairs&&!bossBlocksStairs))
           : nearVillagePortal());
-        passage.hidden = !visible;
-        checkpointReturn.hidden = !(dungeon && !activeSeals.size && atStairs && checkpointFloor() && !mirrorBossAlive());
-        floorMarker.hidden = !dungeon;
+        setHudHidden(passage,!visible);
+        setHudHidden(checkpointReturn,!(dungeon && !activeSeals.size && atStairs && checkpointFloor() && !mirrorBossAlive()));
+        setHudHidden(floorMarker,!dungeon);
         if (dungeon) setHudText(floorMarker,`${currentFloor}F / 11F｜${challengeDifficulty.name} Lv${challengeEntryLevel}｜EXP ${player.runExp}`);
         const label = !dungeon ? '10階層チャレンジへ出発' :
           rewardExit?'🎁 報酬を確定して村へ帰還':`${currentFloor + 1}Fへ下る`;
@@ -16699,7 +16732,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       function updateHud() {
         setHudText(lvCircle,`${player.lv}`);
         const statBadge = document.getElementById('stat-pending-badge');
-        statBadge.hidden = player.statPoints <= 0;
+        setHudHidden(statBadge,player.statPoints <= 0);
         setHudText(statBadge,player.statPoints > 0 ? `能力 +${player.statPoints}` : '');
         // Initialize without sweeping in from the markup's 100% placeholder.
         if (!hpGaugeInitialized) hpFill.style.transition = 'none';
