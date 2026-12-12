@@ -8,8 +8,8 @@ window.testFire = async () => {
   cancelAnimationFrame(rafId);
   await fireAtlas.decode();
   Math.random=circlePlacementRng('fire-test');
-  activeRitualSeed='fire';challengeRunActive=true;enterFloor(1);
-  const en=enemies[0];
+  enterDebugRoom();
+  const en=createEnemy('slime',player.x+45,player.y,{floor:1,level:3}); enemies.push(en);
   en.x=player.x+45;en.y=player.y;en.hp=en.maxHp=9999;
   const cast={spellKey:'fire',level:1,tx:en.x,ty:combatY(en)};
   const calls=[], draw=ctx.drawImage.bind(ctx);
