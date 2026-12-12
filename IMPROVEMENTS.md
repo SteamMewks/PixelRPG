@@ -184,3 +184,5 @@ results/kite-off.jsonl と kite-on.jsonl はNORMAL、単独魔法、seed 1〜4�
 ### 統合回帰
 
 鏡戦は python tests/boss.py の開始seed 1と9で96件とも boss-results.csv の修正後列に全項目一致。node tests/maps.cjs は5方式×32件で全経路あり。村の6画面サイズでボタン遮蔽なし。統合HTMLで --kite の NORMAL seed 1 を再実行しJSONが一致。HTMLの変更はカード欄入力と命中演出に限定し、セーブ形式は変更していない。
+
+Python回帰19本中、初回は18本正常終了。touch.py は最後の移動直後に1つ前の100pxを読み失敗。Astraが入力後の描画更新を最大1.5秒待つようテストのみ修正し、125pxの判定を維持して3回連続合格。実機の入力遅延は未測定。
