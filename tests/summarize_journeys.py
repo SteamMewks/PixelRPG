@@ -18,6 +18,7 @@ for file in sys.argv[1:]:
         seed, tier, build = r['seed'], r['tier'], r['build']
         if r.get('mana'): build += '+mp'
         if r.get('dodge'): build += '+dodge'
+        if r.get('kite'): build += '+kite'
         key = seed, tier, build, r['fps'], r.get('limit', 360)
         assert key not in seen, key
         seen.add(key)
@@ -31,6 +32,8 @@ for file in sys.argv[1:]:
             assert math.isclose(floor['hp'] - floor['loss'] + floor['healed'], floor['endHp'], abs_tol=1e-6)
             assert 0 <= floor.get('inside', 0) <= floor.get('charges', 0), key
             assert not floor.get('dodgeInputs') or (r.get('dodge') and index < 9), key
+            assert 0 <= floor.get('kiteInputs',0) <= floor.get('lowMp',0) <= floor.get('spellChecks',0), key
+            assert not floor.get('kiteInputs') or (r.get('kite') and index < 9), key
             cards.update(floor['used'])
         total = lambda k: sum(f[k] for f in levels)
         assert total('xp') == r['xp'] and total('ticks')/r['fps'] == r['seconds']
@@ -57,6 +60,6 @@ for group,runs in groups.items():
         counts = Counter()
         for r in measured:
             for f in r['floors']:
-                counts.update({k: f.get(k, 0) for k in ('inside', 'charges', 'dodgeInputs')})
-        print(group, 'charge metrics', len(measured), dict(counts), file=sys.stderr)
+                counts.update({k: f.get(k, 0) for k in ('inside', 'charges', 'dodgeInputs', 'spellChecks', 'lowMp', 'kiteInputs')})
+        print(group, 'combat metrics', len(measured), dict(counts), file=sys.stderr)
 print('Total hours',sum(r['seconds'] for r in groups['all'])/3600,file=sys.stderr)

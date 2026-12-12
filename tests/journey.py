@@ -13,11 +13,12 @@ args.add_argument('--fps', type=int, default=20)
 args.add_argument('--limit', type=int, default=360, help='simulation seconds per floor')
 args.add_argument('--mana', action='store_true', help='drink mana potions when unable to cast')
 args.add_argument('--dodge', action='store_true', help='evade ordinary charge zones on floors 1-9')
+args.add_argument('--kite', action='store_true', help='retreat from melee while waiting for spell MP on floors 1-9')
 args.add_argument('--trace', action='store_true')
 opt = args.parse_args()
 script = Path(__file__).with_suffix('.js').read_text()
 html = opt.html.read_text().replace('function startGame() {',
-    'window.journey=({seed,tier,build,fps,limit,mana,dodge})=>{'+script+'};function startGame() {')
+    'window.journey=({seed,tier,build,fps,limit,mana,dodge,kite})=>{'+script+'};function startGame() {')
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
     for seed in opt.seeds:
@@ -31,7 +32,7 @@ with sync_playwright() as pw:
                     page.on('console',lambda m:print(m.text,file=sys.stderr,flush=True))
                 start = time.monotonic()
                 page.goto('http://localhost/')
-                result = page.evaluate('options=>journey(options)',dict(seed=seed,tier=tier,build=build,fps=opt.fps,limit=opt.limit,mana=opt.mana,dodge=opt.dodge))
+                result = page.evaluate('options=>journey(options)',dict(seed=seed,tier=tier,build=build,fps=opt.fps,limit=opt.limit,mana=opt.mana,dodge=opt.dodge,kite=opt.kite))
                 if errors:
                     raise RuntimeError(errors)
                 print(json.dumps(result,ensure_ascii=False),flush=True)
