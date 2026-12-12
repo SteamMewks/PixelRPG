@@ -18,8 +18,8 @@ window.fireScene = async () => {
   rollPlayerHit = () => true;
   const target = {tx:en.x, ty:combatY(en)};
   const cast = level => {
-    executeMagicSpell({spellKey:'fire', level, ...target});
-    if (!magicEffects.at(-1).hit) throw Error('miss');
+    executeMagicSpell({spellKey:'fire', magicLevel:level, ...target});
+    if (magicEffects.at(-1).level!==level || !magicEffects.at(-1).hit) throw Error('miss');
   };
   const sheet = document.createElement('canvas');
   const w=140, h=142, samples=[0,50,100,180,300];

@@ -15,7 +15,7 @@ window.darkScene = async () => {
   const en=createEnemy('slime',player.x+56,player.y,{floor:1,level:3});
   enemies.push(en);
   en.hp=en.maxHp=9999;
-  const cast={spellKey:'dark',level:1,tx:en.x,ty:combatY(en)};
+  const cast={spellKey:'dark',magicLevel:1,tx:en.x,ty:combatY(en)};
   const calls=[], draw=ctx.drawImage.bind(ctx);
   let enabled=true;
   ctx.drawImage=(img,...args)=>{
@@ -34,7 +34,7 @@ window.darkScene = async () => {
   magicEffects.length=particles.length=popups.length=0;
   en.spellShieldTimer=0;
   executeMagicSpell(cast);
-  if(en.hp>=9999) throw Error('no damage');
+  if(magicEffects.at(-1).level!==1 || en.hp>=9999) throw Error('no damage');
   const sheet=document.createElement('canvas'), w=126, h=144;
   sheet.width=w*6;sheet.height=h*2+20;
   const out=sheet.getContext('2d');
