@@ -6790,12 +6790,15 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           techniqueState.globalLock>0?'硬直中':
           ready?'使用可能':'使用不可'};
       }
+      function setHudText(node,text){
+        if(node.textContent!==text)node.textContent=text;
+      }
       function renderTechniqueCardStates(){
         for(const btn of document.querySelectorAll('[data-tech-id]')){
           const id=btn.dataset.techId;
           const state=techniqueReadiness(id);
           const el=btn.querySelector('[data-tech-status]');
-          if(el)el.textContent=`MP${state.cost} · ${state.text}`;
+          if(el)setHudText(el,`MP${state.cost} · ${state.text}`);
           // Keep the default village lock; the skill is never usable in town.
           btn.disabled=!state.ready;
           btn.classList.toggle('technique-on-cooldown',state.cooldown>0);
@@ -13912,7 +13915,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           passage.hidden=true;
           checkpointReturn.hidden=true;
           floorMarker.hidden=false;
-          floorMarker.textContent='DEBUG ROOM｜地形実験';
+          setHudText(floorMarker,'DEBUG ROOM｜地形実験');
           return;
         }
         const atEntrance = dungeon && atTile(dungeon.entrance);
@@ -13925,7 +13928,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         passage.hidden = !visible;
         checkpointReturn.hidden = !(dungeon && !activeSeals.size && atStairs && checkpointFloor() && !mirrorBossAlive());
         floorMarker.hidden = !dungeon;
-        if (dungeon) floorMarker.textContent = `${currentFloor}F / 11F｜${challengeDifficulty.name} Lv${challengeEntryLevel}｜EXP ${player.runExp}`;
+        if (dungeon) setHudText(floorMarker,`${currentFloor}F / 11F｜${challengeDifficulty.name} Lv${challengeEntryLevel}｜EXP ${player.runExp}`);
         const label = !dungeon ? '10階層チャレンジへ出発' :
           rewardExit?'🎁 報酬を確定して村へ帰還':`${currentFloor + 1}Fへ下る`;
         if (passage.textContent !== label) passage.textContent = label;
@@ -16692,10 +16695,10 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       let mpSpendAnimationSerial = 0;
       let mpSpendFinishTimer = null;
       function updateHud() {
-        lvCircle.textContent = `${player.lv}`;
+        setHudText(lvCircle,`${player.lv}`);
         const statBadge = document.getElementById('stat-pending-badge');
         statBadge.hidden = player.statPoints <= 0;
-        statBadge.textContent = player.statPoints > 0 ? `能力 +${player.statPoints}` : '';
+        setHudText(statBadge,player.statPoints > 0 ? `能力 +${player.statPoints}` : '');
         // Initialize without sweeping in from the markup's 100% placeholder.
         if (!hpGaugeInitialized) hpFill.style.transition = 'none';
         hpFill.style.width = `${Math.max(0, Math.min(100, (player.hp / Math.max(1, player.maxHp)) * 100))}%`;
@@ -16703,7 +16706,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           hpGaugeInitialized = true;
           requestAnimationFrame(() => { hpFill.style.transition = ''; });
         }
-        hpText.textContent = `HP ${Math.ceil(player.hp)}/${player.maxHp}`;
+        setHudText(hpText,`HP ${Math.ceil(player.hp)}/${player.maxHp}`);
         expFill.style.width = player.lv>=PLAYER_LEVEL_CAP?"100%":`${Math.min(100, (player.exp / player.nextExp) * 100)}%`;
 
         // MP number is immediate, while the spent flame icons flash in sequence.
