@@ -14576,6 +14576,13 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         player.moveGoal={kind:'tap',x,y};
         return true;
       }
+      function restoreMagicSwipe(aim){
+        if(!aim?.beforeSwipe)return;
+        Object.assign(aim,aim.beforeSwipe);
+        aim.beforeSwipe=null;
+        aim.swipePointerId=null;
+        renderActionConfirmPanel();
+      }
       function beginPinch() {
         const pts = [...touchPointers.values()];
         if (pts.length < 2) return;
@@ -14585,7 +14592,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         player.movePath = [];
         player.moveGoal = null;
         const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        if(magicTargeting)magicTargeting.swipePointerId=null;
+        restoreMagicSwipe(magicTargeting);
         pinchGesture = { distance: Math.max(8, d), zoom: camera.zoom };
       }
       canvas.addEventListener('pointerdown', (e) => {
@@ -14626,6 +14633,11 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           e.preventDefault();
           if(magicUsesSwipe(magicTargeting.card)){
             if(magicTargeting.swipePointerId!==null)return;
+            // Only a completed gesture should replace the confirmed aim.
+            const {previewX,previewY,previewAngle,selected}=magicTargeting;
+            magicTargeting.beforeSwipe={previewX,previewY,previewAngle,selected};
+            magicTargeting.selected=false;
+            if(selected)renderActionConfirmPanel();
             magicTargeting.swipePointerId=e.pointerId;
             magicTargeting.startClientX=e.clientX;
             magicTargeting.startClientY=e.clientY;
@@ -14805,6 +14817,8 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
               }
             }
           }
+          if(aim.selected)aim.beforeSwipe=null;
+          else restoreMagicSwipe(aim);
         }
         if (e.pointerType === 'touch') {
           touchPointers.delete(e.pointerId);
