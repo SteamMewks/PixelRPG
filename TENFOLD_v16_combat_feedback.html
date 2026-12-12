@@ -12505,8 +12505,33 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       }
       function showAttackDamage(target,y,damage,element,critical,color,size){
         const hit=resolveElementHit(element,target.element,target.race);
+        const start=popups.length;
         if(critical)addCriticalPopup(target.x,y,damage,false,hit.element);
         else addPopup(target.x,y,String(damage),color,size);
+        // Split a close pair of ordinary hits without consuming extra random draws.
+        const label=popups[start];
+        if(!critical && label?.kind==='damage' && target.id!=null){
+          label.hitTarget=target.id;
+          for(let i=start-1;i>=0;i--){
+            const prior=popups[i];
+            if(prior.age>.15)break;
+            if(prior.hitTarget!==target.id)continue;
+            if(!prior.paired && Math.abs(prior.x-label.x)<32){
+              const side=Math.sign(prior.vx);
+              const gap=Math.ceil(.52*(prior.size*prior.text.length+label.size*label.text.length))+6;
+              const shift=(gap-side*(prior.x-label.x))/2;
+              // Leave the original trajectories near either viewport edge.
+              const margin=gap+12;
+              if(shift>0 && label.x-camera.x>margin && camera.x+camera.viewW-label.x>margin){
+                prior.x+=side*shift;
+                label.x-=side*shift;
+                label.vx=-side*Math.abs(label.vx);
+                prior.paired=label.paired=true;
+              }
+            }
+            break;
+          }
+        }
         if(damage>0&&hit.resistance<0)showElementHit(target,hit.element,'弱点',.75);
       }
       function addCriticalPopup(x, y, amount, received=false, element) {

@@ -42,6 +42,11 @@ window.fireScene = async () => {
     if(ms) update(.01);
     // Inject two rapid hits for a layering stress test, bypassing casting delays.
     if(ms===50) cast(3);
+    if(ms>=50 && ms<=180){
+      const labels=popups.filter(p=>p.kind==='damage' && p.hitTarget===en.id);
+      if(labels.length!==2 || Math.abs(labels[0].x-labels[1].x)<36)
+        throw Error('overlapping rapid hits at '+ms+' ms');
+    }
     const col=samples.indexOf(ms);
     if(col<0) continue;
     out.fillText(ms+' ms',col*w+45,17);
