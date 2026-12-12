@@ -6793,6 +6793,9 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       function setHudText(node,text){
         if(node.textContent!==text)node.textContent=text;
       }
+      function setHudHidden(node,hidden){
+        if(node.hidden!==hidden)node.hidden=hidden;
+      }
       function renderTechniqueCardStates(){
         for(const btn of document.querySelectorAll('[data-tech-id]')){
           const id=btn.dataset.techId;
@@ -6800,10 +6803,13 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           const el=btn.querySelector('[data-tech-status]');
           if(el)setHudText(el,`MP${state.cost} · ${state.text}`);
           // Keep the default village lock; the skill is never usable in town.
-          btn.disabled=!state.ready;
+          if(btn.disabled===state.ready)btn.disabled=!state.ready;
           btn.classList.toggle('technique-on-cooldown',state.cooldown>0);
           const sk=TECHNIQUE_BY_ID[id];
-          if(sk)btn.title=`${sk.name}：${sk.desc}｜消費MP${sk.cost??1}｜CD ${sk.cd}秒｜${state.text}`;
+          if(sk){
+            const title=`${sk.name}：${sk.desc}｜消費MP${sk.cost??1}｜CD ${sk.cd}秒｜${state.text}`;
+            if(btn.title!==title)btn.title=title;
+          }
         }
       }
       const TECHNIQUE_BUFF_FAMILY=Object.freeze({evade:'dagger',haste:'dagger',parry:'sword',aura:'sword',
@@ -13914,9 +13920,9 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       }
       function refreshPassage() {
         if (debugRoomActive) {
-          passage.hidden=true;
-          checkpointReturn.hidden=true;
-          floorMarker.hidden=false;
+          setHudHidden(passage,true);
+          setHudHidden(checkpointReturn,true);
+          setHudHidden(floorMarker,false);
           setHudText(floorMarker,'DEBUG ROOM｜地形実験');
           return;
         }
@@ -13927,9 +13933,9 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         const visible = !activeSeals.size && (dungeon
           ? (rewardExit ? challengeRewardClaimed : (atStairs&&!bossBlocksStairs))
           : nearVillagePortal());
-        passage.hidden = !visible;
-        checkpointReturn.hidden = !(dungeon && !activeSeals.size && atStairs && checkpointFloor() && !mirrorBossAlive());
-        floorMarker.hidden = !dungeon;
+        setHudHidden(passage,!visible);
+        setHudHidden(checkpointReturn,!(dungeon && !activeSeals.size && atStairs && checkpointFloor() && !mirrorBossAlive()));
+        setHudHidden(floorMarker,!dungeon);
         if (dungeon) setHudText(floorMarker,`${currentFloor}F / 11F｜${challengeDifficulty.name} Lv${challengeEntryLevel}｜EXP ${player.runExp}`);
         const label = !dungeon ? '10階層チャレンジへ出発' :
           rewardExit?'🎁 報酬を確定して村へ帰還':`${currentFloor + 1}Fへ下る`;
@@ -16699,7 +16705,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       function updateHud() {
         setHudText(lvCircle,`${player.lv}`);
         const statBadge = document.getElementById('stat-pending-badge');
-        statBadge.hidden = player.statPoints <= 0;
+        setHudHidden(statBadge,player.statPoints <= 0);
         setHudText(statBadge,player.statPoints > 0 ? `能力 +${player.statPoints}` : '');
         // Initialize without sweeping in from the markup's 100% placeholder.
         if (!hpGaugeInitialized) hpFill.style.transition = 'none';
