@@ -17980,13 +17980,13 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           al.hopTime += dt;
           if (al.hitFlash > 0) al.hitFlash = Math.max(0, al.hitFlash - dt);
           if (al.atkCd > 0) al.atkCd = Math.max(0, al.atkCd - dt);
-          if(al.bindTimer>0)continue;
-          const adventurerChanting=tickAdventurerMagic(al,dt);
           if (al.quickTimer > 0) al.quickTimer = remainingSeconds(al.quickTimer,dt);
           if (al.potionPoisonTimer > 0) {
             al.potionPoisonTimer = remainingSeconds(al.potionPoisonTimer,dt);
             if (!al.potionPoisonTimer) al.potionPoisonMax = 0;
           }
+          if(al.bindTimer>0)continue;
+          const adventurerChanting=tickAdventurerMagic(al,dt);
 
           if (al.risingTimer > 0) {
             al.risingTimer = Math.max(0, al.risingTimer - dt);
