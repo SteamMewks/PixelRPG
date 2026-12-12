@@ -1,0 +1,154 @@
+// Only departure is provisioned. No floor jump, respawn or mid-run refills.
+cancelAnimationFrame(rafId);
+const rng=circlePlacementRng('journey-map-'+seed);
+for(let i=0;i<64;i++)ritualPixels[i]=!ritualCenter(i)&&rng()<.5;
+Math.random=circlePlacementRng('journey-play-'+seed);
+const difficulty=CHALLENGE_DIFFICULTIES[tier],level=[15,45,75,95][tier];
+const party=build.endsWith('-party');
+const preset=build.replace('-party','');
+const starter=preset==='starter';
+if(party){
+ for(const npc of roamingAdventurers.slice(1,3))recruitAdventurer(npc);
+ closeAdventurerDialog();
+}
+const entry=starter?1:level;
+challengeDifficultySelect.value=difficulty.id;
+lab('mode').value=tier;
+if(!starter){
+ const g=devFloorEquipment(1,preset);
+ player.equipment={head:g.headKey,armor:g.armorKey,rightHand:g.weaponKey,leftHand:g.leftKey,
+                   accessory1:g.accessory1,accessory2:g.accessory2};
+ refreshPlayerStats(true);
+}
+player.gold=goldToBuyExp(levelCostExp(entry));
+openExpeditionEntry();
+if(!startExpedition(entry)||currentFloor!==1)throw Error('departure failed');
+const report={seed,engraving:activeRitualSeed,tier,build,entry,fps,limit,mana,entryGold:goldToBuyExp(player.restoredExp),
+              gear:{...player.equipment},floors:[],outcome:'timeout',cause:null};
+const allocate=()=>{
+ if(!player.statPoints)return;
+ const draft={...player.stats},weights=DEV_FLOOR_WEIGHTS[starter?'balanced':preset];
+ for(let i=0;i<player.statPoints;i++){
+  const available=STAT_KEYS.filter(k=>draft[k]<MANUAL_STAT_CAP);
+  const score=k=>weights[STAT_KEYS.indexOf(k)]/draft[k];
+  draft[available.sort((a,b)=>score(b)-score(a))[0]]++;
+ }
+ statDraft=draft;renderStatusUI();statusModalGrid.querySelector('#stat-commit').click();
+ if(player.statPoints)throw Error('allocation failed');
+};
+allocate();
+let row,health=player.hp;
+Object.defineProperty(player,'hp',{configurable:true,get:()=>health,set:v=>{
+ if(row){
+  row.loss+=Math.max(0,health-Math.max(0,v));
+  row.healed+=Math.max(0,v-health);
+  if(health>0&&v<=0){
+   const stack=new Error().stack;
+   report.cause=['heatDamage','finishOrdinaryEnemyCharge','resolveEnemySpell','resolveMirrorArrowImpact',
+    'performMirrorOffhandStrike','resolveOrdinaryEnemyArrowImpact','resolveOrdinaryEnemyStrike'].find(n=>stack.includes(n))
+    ||(currentFloor===10?'mirror melee':'unclassified');
+  }
+ }
+ health=v;
+}});
+const near=e=>Math.hypot(e.x-player.x,e.y-player.y);
+const count=(obj,k)=>obj[k]=(obj[k]||0)+1;
+const describe=c=>c.spellKey||c.weaponKey||c.gearKey||c.kind;
+const originalCollect=collectDrop;
+collectDrop=d=>{
+ const success=originalCollect(d);
+ if(success)count(row.loot,d.kind);
+ return success;
+};
+const castAlly=startAdventurerMagic;
+startAdventurerMagic=(ally,target)=>{
+ const before=ally.magicDeck?.length;
+ const ok=castAlly(ally,target);
+ if(ally.magicDeck?.length<before)count(row.allyCards,ally.magicCast?.spellKey||'mp_pot');
+ return ok;
+};
+const rescue=rescuePlayerWithAwake;
+rescuePlayerWithAwake=()=>{
+ const ok=rescue();
+ if(ok){count(row.used,AWAKE_POTION_KIND);report.cause=null}
+ return ok;
+};
+const originalCast=startMagicCast;
+startMagicCast=(card,...args)=>{
+ const ok=originalCast(card,...args);
+ if(ok)count(row.used,(isPermanentCard(card)?'granted:':'card:')+card.spellKey);
+ return ok;
+};
+const every=Math.round(fps/5);
+for(let floor=1;floor<=11;floor++){
+ if(currentFloor!==floor)throw Error('unexpected floor '+currentFloor);
+ row={floor,method:dungeon.method,lv:player.lv,hp:player.hp,maxHp:player.maxHp,loss:0,healed:0,
+      used:{},allyCards:{},loot:{},xp:player.runExp,ticks:0};
+ report.floors.push(row);
+ if(floor===11){
+  const choice=ensureChallengeRewardChoices()[0];
+  if(!claimChallengeReward(0))throw Error('reward failed');
+  report.reward=choice.label;
+  passage.click();
+  if(!pendingSettlement)throw Error('no settlement');
+  report.outcome='clear';
+ }else{
+  const stairs=dungeon.stairs;
+  for(;row.ticks<fps*limit&&!player.dead;row.ticks++){
+   if(atTile(stairs)&&!activeSeals.size&&!mirrorBossAlive())break;
+   if(row.ticks%every===0){
+    allocate();
+    for(const d of [...droppedItems])if(near(d)<=PICKUP_REACH&&totalCardCount()<deckLimit())collectDrop(d);
+    const target=enemies.filter(e=>e.hp>0).sort((a,b)=>near(a)-near(b))[0];
+    const danger=target?.enemyCharge;
+    keys.a=keys.d=false;
+    if(danger&&floor===10){
+     if(Math.hypot(player.x-danger.x,combatY(player)-danger.y)<danger.radius+12)
+      keys[danger.x>WORLD_W/2?'a':'d']=true;
+    }else if(target){
+     player.targetId=target.id;
+     const potion=player.deck.find(c=>c.kind==='hp_pot');
+     if(potion&&player.hp<.45*player.maxHp&&!player.potionCd&&consumePotion(potion))count(row.used,potion.kind);
+     const spell=player.deck.find(c=>c.kind==='magic'&&c.spellKey==='fire')||equippedMagicCards()[0];
+     if(mana&&spell&&player.mp<spellMpCost(spell)&&!player.potionCd&&player.hp>=.45*player.maxHp){
+      const mp=player.deck.find(c=>c.kind==='mp_pot');
+      if(mp&&consumePotion(mp))count(row.used,mp.kind);
+     }
+     if(spell&&!magicPursuit)queueMagicCastWithPursuit(spell,target.x,target.y,0,target.id);
+    }else if(!activeSeals.size&&!player.movePath.length&&!playerIsCasting()){
+     player.movePath=findPath(player.x,player.y,(stairs.x+.5)*TILE,(stairs.y+.5)*TILE);
+    }
+   }
+   if(row.ticks%(30*fps)===0&&row.ticks>0&&enemies.length){
+    const en=enemies.find(e=>e.id===player.targetId)||enemies[0];
+    console.log(JSON.stringify({floor,t:row.ticks/fps,pos:[player.x,player.y],enemy:[en.x,en.y,en.hp],
+      sight:mirrorBowLineClear(player,en),reach:player.atkRange,range:near(en),state:player.atkState,
+      seal:activeSeals.size,charge:en.nextSpecial,bind:player.bindTimer,chant:!!magicPursuit}));
+   }
+   update(1/fps);
+  }
+  keys.a=keys.d=false;
+ }
+ row.companions=allies.filter(isHumanCompanion).map(a=>({name:a.name,hp:a.hp,lv:a.lv,cards:a.magicDeck?.length}));
+ row.endHp=player.hp;row.endLv=player.lv;row.xp=player.runExp-row.xp;
+ row.cleared=magicCircles.filter(c=>c.state==='done').length;
+ console.log(JSON.stringify(row));
+ if(player.dead){report.outcome='dead';beginSettlement(true);break}
+ if(floor===11)break;
+ if(!atTile(dungeon.stairs)||activeSeals.size||mirrorBossAlive()){
+  report.stall={pos:[player.x,player.y],seals:activeSeals.size,enemies:enemies.map(e=>[e.typeKey,e.hp,near(e)]),move:player.movePath.length};
+  break;
+ }
+ refreshPassage();passage.click();
+}
+report.xp=player.runExp;
+report.seconds=report.floors.reduce((s,r)=>s+r.ticks,0)/fps;
+row=null;
+if(pendingSettlement){
+ const before=player.gold;
+ settlementConfirm.click();
+ report.gold=player.gold-before;
+ report.kept=player.deck.map(describe);
+}
+report.gems={...player.gems};
+return report;

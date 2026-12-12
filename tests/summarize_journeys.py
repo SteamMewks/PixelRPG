@@ -1,0 +1,49 @@
+"""Validate raw journey JSONL and emit a compact run table to stdout."""
+import csv
+import json
+import math
+import statistics
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+groups = defaultdict(list)
+seen = set()
+writer = csv.writer(sys.stdout, lineterminator='\n')
+writer.writerow('seed engraving difficulty build entry fps limit outcome floor cause seconds hp_lost hp_recovered xp entry_gold settlement_gold net_gold hp_pots mp_pots fire_cards ring_casts awake_pots gems kept special_reward'.split())
+for file in sys.argv[1:]:
+    for line in Path(file).read_text().splitlines():
+        r = json.loads(line)
+        seed, tier, build = r['seed'], r['tier'], r['build']
+        if r.get('mana'): build += '+mp'
+        key = seed, tier, build, r['fps'], r.get('limit', 360)
+        assert key not in seen, key
+        seen.add(key)
+        levels = r['floors']
+        cards = Counter()
+        for index, floor in enumerate(levels):
+            assert floor['floor'] == index + 1
+            if index:
+                prev = levels[index-1]
+                assert floor['hp'] == prev['endHp'] and floor['lv'] == prev['endLv'], key
+            assert math.isclose(floor['hp'] - floor['loss'] + floor['healed'], floor['endHp'], abs_tol=1e-6)
+            cards.update(floor['used'])
+        total = lambda k: sum(f[k] for f in levels)
+        assert total('xp') == r['xp'] and total('ticks')/r['fps'] == r['seconds']
+        assert (r['outcome']=='clear') == (len(levels)==11 and 'reward' in r)
+        assert (r['outcome']=='dead') == (levels[-1]['endHp']==0 and bool(r['cause']))
+        assert ('gold' in r) == (r['outcome']!='timeout')
+        difficulty = ['NORMAL','HARD','VERY HARD','ULTIMATE'][tier]
+        writer.writerow([seed, r['engraving'],difficulty,build,r['entry'],r['fps'],r.get('limit',360),r['outcome'],len(levels),
+                         r['cause'] or '',r['seconds'],total('loss'),total('healed'),r['xp'],r['entryGold'],
+                         r.get('gold',''),r['gold']-r['entryGold'] if 'gold' in r else '',
+                         cards['hp_pot'],cards['mp_pot'],cards['card:fire'],cards['granted:fire'],cards['awake_pot'],
+                         sum(r['gems'].values()),len(r.get('kept',[])),r.get('reward','')])
+        for group in ['all',build,difficulty]:
+            groups[group].append(r)
+for group,runs in groups.items():
+    wins = [r for r in runs if r['outcome']=='clear']
+    counts = Counter(r['outcome'] for r in runs)
+    median = round(statistics.median(r['seconds'] for r in wins),1) if wins else '-'
+    print(group,len(runs),dict(counts),f'{len(wins)/len(runs):.1%}',median,file=sys.stderr)
+print('Total hours',sum(r['seconds'] for r in groups['all'])/3600,file=sys.stderr)

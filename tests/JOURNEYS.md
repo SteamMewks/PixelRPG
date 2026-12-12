@@ -1,0 +1,50 @@
+# TENFOLD 連続攻略テスト
+
+Python 3、Playwright と /usr/bin/chromium が必要。リポジトリ直下で実行する。テスト用関数はブラウザに渡すHTMLにだけ注入する。試行ごとに新しいページで開始し、ゲームの保存データや配布HTMLは変更しない。
+
+```sh
+python tests/journey.py > solo.jsonl
+python tests/journey.py --seeds 1 2 --builds melee-party ranged-party magic-party > party.jsonl
+python tests/journey.py --tiers 0 --builds starter starter-party > starter.jsonl
+python tests/summarize_journeys.py solo.jsonl party.jsonl starter.jsonl > journeys.csv
+```
+
+単独試行の例は次の通り。標準出力は1試行1行のJSON。進捗と --trace の各階・30秒単位の診断は標準エラーに出る。
+
+```sh
+python tests/journey.py --tiers 2 --builds ranged --seeds 1 --trace
+git show ee878fe:TENFOLD_v16_combat_feedback.html > /tmp/tenfold-before.html
+python tests/journey.py --html /tmp/tenfold-before.html --tiers 2 --builds ranged --seeds 1
+```
+
+## 試行条件
+
+- ゲーム内の刻印8×8を journey-map-N から作り、戦闘用の Math.random に journey-play-N を使用。N が同じなら難易度と構成をまたいで同じ刻印を使用する。行動が変わると乱数の消費順は変わる。
+- 難易度0〜3は NORMAL、HARD、VERY HARD、ULTIMATE。入場Lvは15、45、75、95。復元費ちょうどのGと既存の開発用装備プリセットの原型品を出発前に設定する。深度補正や追加スロットを付与しない。melee は剣、ranged は弓、magic は片手杖と紅炎の指輪。starter は NORMAL Lv1 の初期装備。-party は村でミナとカイを勧誘。全構成で初期デッキを使用する。
+- 出発処理 startExpedition を通し、既存のビルド配分比に沿い、未使用ポイントを99上限で割り振り、ステータス画面の確定処理で反映する。starter は標準配分。移動はゲームの経路探索で階段を目指す。階段ボタンでのみ降りる。階層間で装備・所持品・HP・MPを外部から補充しない。
+- 毎秒20回の update で進行し、5回/秒の頻度で操作を決定。最寄りの敵に通常攻撃、ファイアのカード、装備から使える魔法の順に入力。HP45%未満かつ連用警告なしの交戦時にHP薬を使用。10階では予告攻撃時に左右移動。拾える距離のアイテムを回収する。装備交換、武器技、MP薬や拾った別属性の魔法、撤退の積極的な利用はしない。
+- 各階の上限はゲーム内360秒。11階で装備報酬を選んで精算した場合のみ clear。死亡時も精算する。持ち帰りは既定選択。timeout は未決着で精算なし。完走率は未決着を含む全試行が分母。時間は演算の実時間やメニュー操作時間を含まない。
+- 描画ループを止めてゲーム内部の移動・戦闘処理に入力する。通常プレイヤーの操作、実機の描画負荷、全アイテムの最適運用は再現しない。
+
+## 出力の読み方
+
+hp_lost は各HP減少の合計。hp_recovered は薬・自然回復・レベルアップ等を含むHP増加の合計。直接の致死処理を cause に記録する。finishOrdinaryEnemyCharge は予告攻撃、resolveOrdinaryEnemyStrike は通常攻撃、resolveOrdinaryEnemyArrowImpact は敵の矢、resolveEnemySpell は敵魔法、heatDamage は熱毒。勝敗への間接的な寄与は判定しない。
+
+xp は探索EXP、settlement_gold は復元費の返還込み、net_gold は出発費控除後。gems は宝石総数、kept は確定持ち帰り枚数。fire_cards は消費型ファイア、ring_casts は指輪の詠唱開始回数。JSONの floors に階別のHP・EXP・消費と取得、companions に仲間の状態、allyCards に仲間の魔法とMP薬を記録。kept 配列はカードの種類または装備キー。初期計測の一部には追加診断の allyCards、companions、limit がない。
+
+## 記録の再集計
+
+```sh
+python tests/summarize_journeys.py results/before.jsonl
+python tests/summarize_journeys.py results/after.jsonl
+python tests/summarize_journeys.py results/extra.jsonl
+```
+
+before と after は同じ72条件の比較用。各行の seed・difficulty・build で対応する。extra は別条件の補足試験で、勝率の前後比較には含めない。各ファイルの標準出力が同名のCSV、標準エラーが完走率・完走時の中央値（秒）などの集計。集計時に階層の連続性、前階終了時と次階開始時のHP・レベル一致、HP増減、EXP、経過時間、帰還・死亡と精算有無を検査する。
+
+```sh
+python tests/journey.py --builds magic --mana
+python tests/journey.py --tiers 0 --seeds 4 --builds magic --limit 720
+```
+
+--mana はファイアに必要なMPが足りず、HPが45%以上で警告期間外ならMP薬を使う。CSVでは magic+mp と表示する。--limit は各階の制限秒数。追加の延長試験には、同じ入力方針でも時間切れの判定だけで死亡や経路停止を判断できない点を確認する目的がある。
