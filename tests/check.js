@@ -34,4 +34,25 @@ for(let seed=1;seed<=256;seed++){
  if(player.hp!==1+6*(player.stats.VIT+2)||player.mp!==Math.floor(player.maxMp/4))result.regen++;
 }
 const crossing={hp:10,bindTimer:.01};tickAilments(crossing,.04);result.crossing=crossing.stunRecovery;
+result.speed=[];
+for(const f of rates){
+ player.quickTimer=20;player.slowAtkTimer=3.6;
+ const en={hp:1,bossQuickTimer:3.7};
+ for(let i=1;i<=20*f;i++){
+  update(1/f);updateEnemyMagic(en,1/f,null);
+  if(i===Math.round(3.6*f)&&f%10===0&&player.slowAtkTimer>0)result.speed.push('slow'+f);
+  if(i===Math.round(3.7*f)&&f%10===0&&en.bossQuickTimer>0)result.speed.push('boss'+f);
+ }
+ if(player.quickTimer>0)result.speed.push('quick'+f);
+}
+result.economy=0;
+for(let l=1;l<=120;l++){
+ const xp=nextExpForLevel(l);
+ if(!(xp>0)||l>1&&xp<nextExpForLevel(l-1))result.economy++;
+ for(let i=0;i<=100;i++){
+  const q={entryLevel:l,restoredExp:xp,runExp:Math.floor(xp*i/10)};
+  const win=settlementRewardGold(q),loss=settlementRewardGold({...q,died:true});
+  if(!(win>=loss&&loss>=0))result.economy++;
+ }
+}
 return result;

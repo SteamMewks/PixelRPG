@@ -9143,7 +9143,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         if(en.hp<=0)return;
         // Timed buffs from equipment enchantments must expire even if the
         // mirror has no accessory spells to chant.
-        en.bossQuickTimer=Math.max(0,(en.bossQuickTimer||0)-dt);
+        en.bossQuickTimer=remainingSeconds(en.bossQuickTimer||0,dt);
 
         if(!en.enemySpells?.length)return;
         en.enemyMagicRegenTimer=(en.enemyMagicRegenTimer||0)+dt;
@@ -17681,7 +17681,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
 
         for(const u of [player,...allies,...enemies]){
           if(u.slowAtkTimer>0){
-            u.slowAtkTimer=Math.max(0,u.slowAtkTimer-dt);
+            u.slowAtkTimer=remainingSeconds(u.slowAtkTimer,dt);
             if(u===player&&!u.slowAtkTimer)refreshPlayerStats(false);
           }
           if(u.isEnemy&&u.spellShieldTimer>0){
@@ -17707,7 +17707,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
 
 
         if (player.quickTimer > 0) {
-          player.quickTimer = Math.max(0, player.quickTimer - dt);
+          player.quickTimer = remainingSeconds(player.quickTimer,dt);
           if (player.quickTimer === 0) refreshPlayerStats(false);
         }
         if (player.potionCd > 0) player.potionCd = remainingSeconds(player.potionCd,dt);
@@ -17982,7 +17982,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           if (al.atkCd > 0) al.atkCd = Math.max(0, al.atkCd - dt);
           if(al.bindTimer>0)continue;
           const adventurerChanting=tickAdventurerMagic(al,dt);
-          if (al.quickTimer > 0) al.quickTimer = Math.max(0, al.quickTimer - dt);
+          if (al.quickTimer > 0) al.quickTimer = remainingSeconds(al.quickTimer,dt);
           if (al.potionPoisonTimer > 0) {
             al.potionPoisonTimer = remainingSeconds(al.potionPoisonTimer,dt);
             if (!al.potionPoisonTimer) al.potionPoisonMax = 0;
@@ -18132,7 +18132,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           if(en.specialCd>0)en.specialCd=Math.max(0,en.specialCd-dt);
           if(en.counterWindow>0){
             en.counterWindow=Math.max(0,en.counterWindow-dt);
-            en.bossQuickTimer=Math.max(0,(en.bossQuickTimer||0)-dt);
+            en.bossQuickTimer=remainingSeconds(en.bossQuickTimer||0,dt);
             continue;
           }
           if(en.bindTimer>0)continue;
