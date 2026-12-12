@@ -17,11 +17,14 @@ args.add_argument('--kite', action='store_true', help='retreat from melee while 
 args.add_argument('--robe', action='store_true', help='replace starting armor with the mage robe')
 args.add_argument('--robe-control', action='store_true',
                   help='equip the mage robe but disable its MP recovery in this test')
+args.add_argument('--sweep', action='store_true', help='prioritize staff sweep against groups (magic presets only)')
 args.add_argument('--trace', action='store_true')
 opt = args.parse_args()
+if opt.sweep and not set(opt.builds) <= {'magic', 'magic-party'}:
+    args.error('--sweep requires --builds magic or magic-party')
 script = Path(__file__).with_suffix('.js').read_text()
 html = opt.html.read_text().replace('function startGame() {',
-    'window.journey=({seed,tier,build,fps,limit,mana,dodge,kite,robe,robeControl})=>{'+script+'};function startGame() {')
+    'window.journey=({seed,tier,build,fps,limit,mana,dodge,kite,robe,robeControl,sweep})=>{'+script+'};function startGame() {')
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
     for seed in opt.seeds:
@@ -35,7 +38,7 @@ with sync_playwright() as pw:
                     page.on('console',lambda m:print(m.text,file=sys.stderr,flush=True))
                 start = time.monotonic()
                 page.goto('http://localhost/')
-                result = page.evaluate('options=>journey(options)',dict(seed=seed,tier=tier,build=build,fps=opt.fps,limit=opt.limit,mana=opt.mana,dodge=opt.dodge,kite=opt.kite,robe=opt.robe or opt.robe_control,robeControl=opt.robe_control))
+                result = page.evaluate('options=>journey(options)',dict(seed=seed,tier=tier,build=build,fps=opt.fps,limit=opt.limit,mana=opt.mana,dodge=opt.dodge,kite=opt.kite,robe=opt.robe or opt.robe_control,robeControl=opt.robe_control,sweep=opt.sweep))
                 if errors:
                     raise RuntimeError(errors)
                 print(json.dumps(result,ensure_ascii=False),flush=True)

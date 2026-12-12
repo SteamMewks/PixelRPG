@@ -86,3 +86,15 @@ python tests/summarize_journeys.py leather.jsonl robe.jsonl > armor.csv
 JSON の gear.armor は出発時の鎧、armorStats はその補正値。各階の naturalMp は自然回復量、robeMp はローブで回復したMP。どちらも実際に増えた分を集計し、0なら省略する。到達階や戦闘時間が変わるため、総回復量とともに魔法判断時のMP不足割合も確認する。
 
 防御値をそろえる対照は `python tests/journey.py --builds magic --tiers 0 --robe-control`。ローブを装備してテスト中のみ専用のMP回復関数を無効にする。ゲームでは選べない条件。3群の記録を `python tests/summarize_journeys.py results/robe-*.jsonl` で集計できる。
+
+## 片手杖の魔力波と魔法のMP競合
+
+```sh
+python tests/journey.py --builds magic --tiers 0 --robe > baseline.jsonl
+python tests/journey.py --builds magic --tiers 0 --robe --sweep > sweep.jsonl
+python tests/summarize_journeys.py baseline.jsonl sweep.jsonl > comparison.csv
+```
+
+--sweep は magic、magic-party 用。薬使用判断後、片手杖の魔力波の範囲内に敵が2体以上いるときに発動を試みる。実際の戦技の範囲判定、MP消費、再使用待ち時間を使う。発動成功時は同じ操作機会での魔法注文を見送り、失敗時は従来の魔法判断を続ける。CSVの構成名に +sweep を付ける。
+
+JSON の各階で sweeps は発動回数、sweepMp は発動前後のMP減少量、sweepConflict は発動前に選択魔法のMPが足りていて発動後に不足した回数。0なら省略。発動成功時は spellChecks と lowMp に含めない。競合はMP条件だけを表し、その時点で魔法が命中したはずとは限らない。結果は results/robe-on.jsonl と results/robe-sweep.jsonl で比較できる。

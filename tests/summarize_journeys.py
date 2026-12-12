@@ -23,6 +23,7 @@ for file in sys.argv[1:]:
         if r.get('robeControl'):
             assert r['robe'] and not any(f.get('robeMp') for f in r['floors'])
             build += '-control'
+        if r.get('sweep'): build += '+sweep'
         key = seed, tier, build, r['fps'], r.get('limit', 360)
         assert key not in seen, key
         seen.add(key)
@@ -39,6 +40,8 @@ for file in sys.argv[1:]:
             assert 0 <= floor.get('kiteInputs',0) <= floor.get('lowMp',0) <= floor.get('spellChecks',0), key
             assert not floor.get('kiteInputs') or (r.get('kite') and index < 9), key
             assert not floor.get('robeMp') or r['gear']['armor'] == 'mages_robe', key
+            assert 0 <= floor.get('sweepConflict',0) <= floor.get('sweeps',0), key
+            assert not floor.get('sweeps') or (r.get('sweep') and floor['sweepMp'] > 0), key
             cards.update(floor['used'])
         total = lambda k: sum(f[k] for f in levels)
         assert total('xp') == r['xp'] and total('ticks')/r['fps'] == r['seconds']
@@ -65,6 +68,6 @@ for group,runs in groups.items():
         counts = Counter()
         for r in measured:
             for f in r['floors']:
-                counts.update({k: f.get(k, 0) for k in ('inside', 'charges', 'dodgeInputs', 'spellChecks', 'lowMp', 'kiteInputs', 'naturalMp', 'robeMp')})
+                counts.update({k: f.get(k, 0) for k in ('inside', 'charges', 'dodgeInputs', 'spellChecks', 'lowMp', 'kiteInputs', 'naturalMp', 'robeMp', 'sweeps', 'sweepMp', 'sweepConflict')})
         print(group, 'combat metrics', len(measured), dict(counts), file=sys.stderr)
 print('Total hours',sum(r['seconds'] for r in groups['all'])/3600,file=sys.stderr)
