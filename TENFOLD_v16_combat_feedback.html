@@ -7919,6 +7919,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         if(!(ally.koRemaining>0)){
           clearAilments(ally);
           ally.hp=0;ally.koRemaining=ADVENTURER_KO_SECONDS;
+          ally.magicCast=null; // A revived companion must not finish a pre-KO spell.
           ally.atkState='idle';ally.atkTimer=0;ally.targetId=null;
           addPopup(ally.x,ally.y-48,`${ally.name} 戦闘不能 60秒`,'#fda4af',13);
         }

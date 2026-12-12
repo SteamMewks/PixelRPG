@@ -11,3 +11,4 @@ with sync_playwright() as pw:
  result=p.evaluate('check()')
  print(result)
  assert result['wasted']==0 and result['needed']==result['casts']==18
+ assert result['stale']==0

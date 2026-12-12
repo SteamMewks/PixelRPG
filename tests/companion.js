@@ -15,7 +15,10 @@ for(const key of ADVENTURER_MAGIC_POOL)for(const lv of [1,2,3]){
   if(drank&&scenario==='dry')results.needed++;
   if(a.magicCast&&scenario==='ready'){
    results.casts++;a.hp=0;markCompanionDown(a);
-   if(a.magicCast)results.stale++;
+   const awake=makeAwakePotion();player.deck.push(awake);
+   if(!awakenCompanion(a,awake))throw Error("Awakening failed");
+   const before=magicEffects.length;tickAdventurerMagic(a,1);tickAdventurerMagic(a,10);
+   if(magicEffects.length>before)results.stale++;
   }
  }
 }
