@@ -14150,17 +14150,15 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           for (const [dc, dr] of dirs) {
             const nc = cc + dc;
             const nr = cr + dr;
-            if (!isWalkableTile(nc, nr, ignoreMagicSeal) ||
+            const nIdx = nr * MAP_COLS + nc;
+            if (visited[nIdx] || !isWalkableTile(nc, nr, ignoreMagicSeal) ||
                 !canOccupy((nc+.5)*TILE,(nr+.5)*TILE,footRadius,ignoreMagicSeal)) continue;
             if (dc !== 0 && dr !== 0) {
               if (!isWalkableTile(cc + dc, cr, ignoreMagicSeal) || !isWalkableTile(cc, cr + dr, ignoreMagicSeal)) continue;
             }
-            const nIdx = nr * MAP_COLS + nc;
-            if (!visited[nIdx]) {
-              visited[nIdx] = 1;
-              parent[nIdx] = cur;
-              queue.push(nIdx);
-            }
+            visited[nIdx] = 1;
+            parent[nIdx] = cur;
+            queue.push(nIdx);
           }
         }
 
