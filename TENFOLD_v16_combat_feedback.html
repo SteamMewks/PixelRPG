@@ -12164,13 +12164,16 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           magicEffects.push({spellKey:sp.spellKey,level,x:tx,y:ty,radius:14,life:.65,maxLife:.65});
         }else if(sp.shape==='line'){
           const half=spellBeamHalfWidth(sp,cast),ex=sx+Math.cos(angle)*reach,ey=sy+Math.sin(angle)*reach;
+          const impacts=sp.spellKey==='thunder'?[]:null;
           for(const e of victims){
             const dx=e.x-sx,dy=combatY(e)-sy;
             const proj=dx*Math.cos(angle)+dy*Math.sin(angle);
-            if(proj>=-e.r&&proj<=reach+e.r&&Math.abs(dx*(-Math.sin(angle))+dy*Math.cos(angle))<=half+e.r)
-              adventurerMagicDamage(al,e,(base*(sp.spellKey==='thunder'?2.55:2.10)+5)*power,sp);
+            if(proj>=-e.r&&proj<=reach+e.r&&Math.abs(dx*(-Math.sin(angle))+dy*Math.cos(angle))<=half+e.r){
+              const landed=adventurerMagicDamage(al,e,(base*(sp.spellKey==='thunder'?2.55:2.10)+5)*power,sp);
+              if(landed>0)impacts?.push({x:sx+dx,y:sy+dy});
+            }
           }
-          magicEffects.push({spellKey:sp.spellKey,level,x:ex,y:ey,sx,sy,ex,ey,width:half,life:.63,maxLife:.63});
+          magicEffects.push({spellKey:sp.spellKey,level,x:ex,y:ey,sx,sy,ex,ey,width:half,impacts,life:.63,maxLife:.63});
         }else if(sp.shape==='cone'){
           const half=spellConeHalfAngle(sp);
           for(const e of victims){
@@ -17460,15 +17463,17 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
           const ux=Math.cos(ang),uy=Math.sin(ang);
           const ex=sx+ux*reach,ey=sy+uy*reach;
           const coeff=key==='thunder'?2.55:2.10;
+          const impacts=key==='thunder'?[]:null;
           for(const en of [...enemies]){
             if(en.hp<=0)continue;
             const dx=en.x-sx,dy=combatY(en)-sy;
             const projection=dx*ux+dy*uy;
             const perpendicular=Math.abs(dx*(-uy)+dy*ux);
             if(projection < -en.r||projection>reach+en.r||perpendicular>half+en.r)continue;
-            magicDamageTarget(en,(base*coeff+5)*power,sp.school,color);
+            const landed=magicDamageTarget(en,(base*coeff+5)*power,sp.school,color);
+            if(landed>0)impacts?.push({x:sx+dx,y:sy+dy});
           }
-          magicEffects.push({spellKey:key,level:lv,x:ex,y:ey,sx,sy,ex,ey,width:half,
+          magicEffects.push({spellKey:key,level:lv,x:ex,y:ey,sx,sy,ex,ey,width:half,impacts,
             life:fxLife,maxLife:fxLife});
           addParticles(ex,ey,color,8+lv*4);
         }else if(sp.shape==='cone'){
@@ -20156,14 +20161,24 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       const darkAtlas = new Image();
       darkAtlas.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAAA6UlEQVR4nO2W0Q2DMAxEUdeq1P4xESswT2ZgCKZgCPcrkhXVycWH0qRwXwiwY78LxNN0q42WeZNf19CjHvGiBOj5frkhXgL+Mm8SVjEbPXb7mc7x7X5YRRiIwxgQVhEElCXLhJqcKaySsX8nxITcjkqBeQzV+buEz+wKJM4yAf0V6PrYL8obm5W3KKaZ2lhtwrFLteHRBHhdprmz87A5WHi6DmjXs6ekzsPE5w4hT+4Ikemv2QRQWsgDQe9EDwS9XhejUA0E5hCw3u0CAqLcPwiBkDulUQjDwEqFjCjoKHFeVYPp0s3faqsPoWAppJnjTAUAAAAASUVORK5CYII=';
       // END DARK ATLAS
-      function drawSpellImpact(fx, atlas, frameEnds) {
+      // BEGIN THUNDER ATLAS
+      const thunderFrameEnds = [40, 80, 120, 160, 200];
+      const thunderAtlas = new Image();
+      thunderAtlas.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAABAElEQVR4nO1WyQ0DIQzcYtILxaW+/N0FL+S8LG0imDE2iVYr5gk+xqd8HBsbt8Lj+VKpqr331TYvi2iwKFCpqsxu739l8v5SBEQYJYAFav8jGyN9qapNijYptAAmP3rPTgEVkqowCYiE6aJATQZ1GtJlQbACNSnQx1m2xw3pfDhABCNdZDD7LIlNCq12L0jG32KI/Lu715OAkQPPjkGj6h2zTKdm1hBFpjoex6zzvBwzY86Q0kfKbLSZ7fOO/N6THtKe/eXZkcwPQzjBs8TRqEbHaGbMZ/16bWT0pxxFTyHrUHYSzfCxomSS+Pdjnp0lCCu6ZcRptc2f4krJ29i4J94Nv/2V3lW7/wAAAABJRU5ErkJggg==';
+      // END THUNDER ATLAS
+      function drawSpellImpact(fx, atlas, frameEnds, points) {
         if (!atlas.complete || !atlas.naturalWidth) return;
         const elapsed = Math.round((fx.maxLife - fx.life) * 1000);
         const frame = frameEnds.findIndex(end => elapsed < end);
         if (frame < 0) return;
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha = 1;
-        ctx.drawImage(atlas, frame*16, 0, 16, 16, Math.round(fx.x)-16, Math.round(fx.y)-16, 32, 32);
+        if(points){
+          for(const pt of points)
+            ctx.drawImage(atlas, frame*16, 0, 16, 16, Math.round(pt.x)-16, Math.round(pt.y)-16, 32, 32);
+        }else{
+          ctx.drawImage(atlas, frame*16, 0, 16, 16, Math.round(fx.x)-16, Math.round(fx.y)-16, 32, 32);
+        }
       }
 
       function render() {
@@ -20769,6 +20784,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
                 ctx.lineTo(sx+dx*.14+nx*spread,sy+dy*.14+ny*spread);ctx.stroke();
               }
             }
+            if(fx.impacts?.length)drawSpellImpact(fx, thunderAtlas, thunderFrameEnds, fx.impacts);
           } else if (fx.spellKey === 'light') {
             ctx.globalCompositeOperation='lighter';
             ctx.globalAlpha=alpha*.38;ctx.fillStyle='#fff4c7';
