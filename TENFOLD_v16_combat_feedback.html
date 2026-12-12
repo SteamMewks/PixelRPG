@@ -11411,7 +11411,7 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       const finishCardSwipe = (e) => {
         if (e.pointerId !== cardSwipe.id) return;
         cardSwipe.id = null;
-        if (!cardSwipe.dragged) return;
+        if (e.type === 'pointercancel' || !cardSwipe.dragged) return;
         cardSwipe.suppressClick = true;
         let speed = Math.max(-1.7, Math.min(1.7, cardSwipe.velocity));
         if (Math.abs(speed) < 0.12) return;
