@@ -7,6 +7,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+difficulties = ("NORMAL", "HARD", "VERY HARD", "ULTIMATE")
 groups = defaultdict(list)
 seen = set()
 writer = csv.writer(sys.stdout, lineterminator='\n')
@@ -16,6 +17,7 @@ for file in sys.argv[1:]:
         r = json.loads(line)
         seed, tier, build = r['seed'], r['tier'], r['build']
         if r.get('mana'): build += '+mp'
+        if r.get('dodge'): build += '+dodge'
         key = seed, tier, build, r['fps'], r.get('limit', 360)
         assert key not in seen, key
         seen.add(key)
@@ -27,13 +29,15 @@ for file in sys.argv[1:]:
                 prev = levels[index-1]
                 assert floor['hp'] == prev['endHp'] and floor['lv'] == prev['endLv'], key
             assert math.isclose(floor['hp'] - floor['loss'] + floor['healed'], floor['endHp'], abs_tol=1e-6)
+            assert 0 <= floor.get('inside', 0) <= floor.get('charges', 0), key
+            assert not floor.get('dodgeInputs') or (r.get('dodge') and index < 9), key
             cards.update(floor['used'])
         total = lambda k: sum(f[k] for f in levels)
         assert total('xp') == r['xp'] and total('ticks')/r['fps'] == r['seconds']
         assert (r['outcome']=='clear') == (len(levels)==11 and 'reward' in r)
         assert (r['outcome']=='dead') == (levels[-1]['endHp']==0 and bool(r['cause']))
         assert ('gold' in r) == (r['outcome']!='timeout')
-        difficulty = ['NORMAL','HARD','VERY HARD','ULTIMATE'][tier]
+        difficulty = difficulties[tier]
         writer.writerow([seed, r['engraving'],difficulty,build,r['entry'],r['fps'],r.get('limit',360),r['outcome'],len(levels),
                          r['cause'] or '',r['seconds'],total('loss'),total('healed'),r['xp'],r['entryGold'],
                          r.get('gold',''),r['gold']-r['entryGold'] if 'gold' in r else '',
@@ -46,4 +50,13 @@ for group,runs in groups.items():
     counts = Counter(r['outcome'] for r in runs)
     median = round(statistics.median(r['seconds'] for r in wins),1) if wins else '-'
     print(group,len(runs),dict(counts),f'{len(wins)/len(runs):.1%}',median,file=sys.stderr)
+    if group == 'all' or group in difficulties:
+        continue
+    measured = [r for r in runs if 'dodge' in r]
+    if measured:
+        counts = Counter()
+        for r in measured:
+            for f in r['floors']:
+                counts.update({k: f.get(k, 0) for k in ('inside', 'charges', 'dodgeInputs')})
+        print(group, 'charge metrics', len(measured), dict(counts), file=sys.stderr)
 print('Total hours',sum(r['seconds'] for r in groups['all'])/3600,file=sys.stderr)
