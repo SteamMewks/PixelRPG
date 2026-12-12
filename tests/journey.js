@@ -83,6 +83,10 @@ const observeMp=(regen,field)=>dt=>{
  return recovered;
 };
 tickNaturalMpRegen=observeMp(tickNaturalMpRegen,'naturalMp');
+if(robeControl){
+ report.robeControl=true;
+ tickMageRobeMpRegen=()=>0;
+}
 tickMageRobeMpRegen=observeMp(tickMageRobeMpRegen,'robeMp');
 const originalCast=startMagicCast;
 startMagicCast=(card,...args)=>{

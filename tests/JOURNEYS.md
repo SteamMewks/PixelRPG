@@ -84,3 +84,5 @@ python tests/summarize_journeys.py leather.jsonl robe.jsonl > armor.csv
 --robe は出発前に鎧だけを既存の希少装備「魔術師のローブ」に交換する。CSVの構成名に +robe を付ける。NORMALの魔法型ではLv1 バランス型鎧からの交換でDEFが6から11、MDEFが2から19に変わる。20秒ごとのMP回復だけでなく防御性能も違うため、装備一枠の比較として扱う。ローブの入手確率は評価しない。
 
 JSON の gear.armor は出発時の鎧、armorStats はその補正値。各階の naturalMp は自然回復量、robeMp はローブで回復したMP。どちらも実際に増えた分を集計し、0なら省略する。到達階や戦闘時間が変わるため、総回復量とともに魔法判断時のMP不足割合も確認する。
+
+防御値をそろえる対照は `python tests/journey.py --builds magic --tiers 0 --robe-control`。ローブを装備してテスト中のみ専用のMP回復関数を無効にする。ゲームでは選べない条件。3群の記録を `python tests/summarize_journeys.py results/robe-*.jsonl` で集計できる。

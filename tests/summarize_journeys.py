@@ -20,6 +20,9 @@ for file in sys.argv[1:]:
         if r.get('dodge'): build += '+dodge'
         if r.get('kite'): build += '+kite'
         if r.get('robe'): build += '+robe'
+        if r.get('robeControl'):
+            assert r['robe'] and not any(f.get('robeMp') for f in r['floors'])
+            build += '-control'
         key = seed, tier, build, r['fps'], r.get('limit', 360)
         assert key not in seen, key
         seen.add(key)
