@@ -6539,12 +6539,13 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
       // ordinary collision-safe tile pathfinder. No resource is reserved/spent.
       let techniquePursuit=null;
       let techniqueTargetOverride=null;
-      const techniqueState={globalLock:0,cooldowns:Object.create(null),
+      const freshTechniqueState=()=>({globalLock:0,cooldowns:Object.create(null),
         buffs:Object.create(null),combo:null,windup:null,rain:null,parryCounterId:null,
         // Lv4 bow infusion binds to the exact equipped bow instance and is
         // separate from Lv1-3 bow_focus (which retains its original stats).
         bowInfusionWeaponKey:null,bowInfusionElement:null,
-        visualTimer:0,hudElapsed:0};
+        visualTimer:0,hudElapsed:0});
+      const techniqueState=freshTechniqueState();
       const techniqueEligibleWeapon=()=>{
         const wp=WEAPONS[player.equipment.rightHand];
         return !!wp && ((wp.level>=1 && wp.level<=3) ||
@@ -14071,6 +14072,9 @@ const DATA=Object.freeze({"character":"data:image/webp;base64,UklGRrofAABXRUJQVl
         player.statPoints=0;
         player.runExp=0;player.restoredExp=0;
         for(const gem of GEM_TYPES){activeTributes[gem.id]=0;selectedTributes[gem.id]=0;}
+        cancelTechniqueTargeting();
+        Object.assign(techniqueState,freshTechniqueState());
+        player.spellShieldTimer=player.spellShieldHp=0;
         player.quickTimer=0;player.dead=false;
         player.targetId=null;player.movePath=[];player.moveGoal=null;player.atkState='idle';
         player.potionCd=0;player.potionPoisonTimer=0;player.potionPoisonMax=0;
