@@ -28,6 +28,24 @@ openExpeditionEntry();
 if(!startExpedition(entry)||currentFloor!==1)throw Error('departure failed');
 const report={seed,engraving:activeRitualSeed,tier,build,entry,fps,limit,mana,dodge,kite,robe,entryGold:goldToBuyExp(player.restoredExp),
               gear:{...player.equipment},armorStats:GEAR_ITEMS[player.equipment.armor]?.substats,floors:[],outcome:'timeout',cause:null};
+if(sweep){
+ if(!techniqueCurrentList().some(sk=>sk.id==='staff_sweep'))throw Error('staff sweep unavailable');
+ report.sweep=true;
+ if(reserve)report.sweepReserve=true;
+}
+function trySweep(spell){
+ if(!sweep)return false;
+ const reservedMp=reserve&&spell?spellMpCost(spell):0;
+ if(player.mp<(TECHNIQUE_BY_ID.staff_sweep.cost??1)+reservedMp)return false;
+ const group=techniqueTargets(TECHNIQUE_TARGET_RANGES.staff_sweep);
+ if(group.length<2)return false;
+ const before=player.mp,cost=spell&&spellMpCost(spell);
+ if(!activateTechnique('staff_sweep',group[0].id))return false;
+ count(row,'sweeps');
+ row.sweepMp=(row.sweepMp||0)+before-player.mp;
+ if(spell&&before>=cost&&player.mp<cost)count(row,'sweepConflict');
+ return true;
+}
 const allocate=()=>{
  if(!player.statPoints)return;
  const draft={...player.stats},weights=DEV_FLOOR_WEIGHTS[starter?'balanced':preset];
@@ -169,7 +187,7 @@ for(let floor=1;floor<=11;floor++){
       const mp=player.deck.find(c=>c.kind==='mp_pot');
       if(mp&&consumePotion(mp))count(row.used,mp.kind);
      }
-     if(spell){
+     if(!trySweep(spell)&&spell){
       count(row,'spellChecks');
       if(player.mp<spellMpCost(spell)){
        count(row,'lowMp');

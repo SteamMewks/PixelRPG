@@ -9,7 +9,7 @@ studio=.agents/skills/pixel-art-studio
 python3 -m pip install -r "$studio/requirements.txt"
 python3 "$studio/scripts/pixel_art.py" render assets/fire/source.json --out assets/fire --columns 5 --padding 0 --scale 8
 python3 "$studio/scripts/pixel_art.py" inspect assets/fire/atlas.png --size 80 16 --max-colors 3 --binary-alpha
-python3 tools/embed_fire.py
+python3 tools/embed_impacts.py
 python3 tests/fire.py
 ```
 

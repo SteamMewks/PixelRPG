@@ -11,7 +11,7 @@ window.testFire = async () => {
   enterDebugRoom();
   const en=createEnemy('slime',player.x+45,player.y,{floor:1,level:3}); enemies.push(en);
   en.x=player.x+45;en.y=player.y;en.hp=en.maxHp=9999;
-  const cast={spellKey:'fire',level:1,tx:en.x,ty:combatY(en)};
+  const cast={spellKey:'fire',magicLevel:1,tx:en.x,ty:combatY(en)};
   const calls=[], draw=ctx.drawImage.bind(ctx);
   ctx.drawImage=(img,...args)=>{
     if(img===fireAtlas)calls.push(args[0]/16);
@@ -25,7 +25,7 @@ window.testFire = async () => {
   rollPlayerHit=()=>true;
   executeMagicSpell(cast);
   const fx=magicEffects.at(-1);
-  if(!fx.hit || en.hp>=9999)throw Error('hit');
+  if(fx.level!==1 || !fx.hit || en.hp>=9999)throw Error('hit');
   camera.x=cast.tx-camera.w/(2*camera.zoom);
   camera.y=cast.ty-camera.h/(2*camera.zoom);
   const pictures=[];
