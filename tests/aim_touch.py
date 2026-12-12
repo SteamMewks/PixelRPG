@@ -35,6 +35,9 @@ with sync_playwright() as pw:
             dict(id=i,x=x,y=y) for i,(x,y) in enumerate(points)
         ]))
 
+        if kind in ('End','Cancel'):
+            page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
+
     for spell in ['fire', 'thunder']:
         page.goto('http://localhost/')
         page.evaluate('setupAim', spell)
@@ -61,9 +64,12 @@ with sync_playwright() as pw:
             # A completed re-aim, unlike an interruption, must replace the angle.
             touch('Start', (160,300))
             touch('Move', (160,345))
+            # A deliberate re-aim with a short hold, not a fast fling.
+            page.wait_for_timeout(150)
             touch('End')
             changed = page.evaluate('aimState()')
             assert changed[2] != selected[2] and changed[3:] == [True,False]
             selected = changed
-        page.locator("#action-commit-btn").click(timeout=3000)
+        page.locator("#action-commit-btn").tap(timeout=3000)
+        page.wait_for_timeout(500)
         assert page.evaluate('castState()') == selected[:2]
