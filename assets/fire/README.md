@@ -9,6 +9,8 @@ studio=.agents/skills/pixel-art-studio
 python3 -m pip install -r "$studio/requirements.txt"
 python3 "$studio/scripts/pixel_art.py" render assets/fire/source.json --out assets/fire --columns 5 --padding 0 --scale 8
 python3 "$studio/scripts/pixel_art.py" inspect assets/fire/atlas.png --size 80 16 --max-colors 3 --binary-alpha
+python3 tools/embed_fire.py
+python3 tests/fire.py
 ```
 
 ツールは SteamMewks/PixelDungeon の 03160c2c4e46194941dd71f1fdfb140f56f7a504 から移植。Python 3.12 と Pillow 12.3.0 で確認した。新規に手描きした本素材には同梱の参考画像や外部サービスを使用していない。
