@@ -1,0 +1,86 @@
+{
+  "format": "pixel-art-studio-atlas-v1",
+  "name": "light-impact",
+  "image": "atlas.png",
+  "canvas": [
+    16,
+    16
+  ],
+  "size": [
+    80,
+    16
+  ],
+  "padding": 0,
+  "frames": [
+    {
+      "name": "glint",
+      "rect": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "duration_ms": 40,
+      "pivot": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "radiance",
+      "rect": [
+        16,
+        0,
+        16,
+        16
+      ],
+      "duration_ms": 40,
+      "pivot": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "halo",
+      "rect": [
+        32,
+        0,
+        16,
+        16
+      ],
+      "duration_ms": 40,
+      "pivot": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "dim",
+      "rect": [
+        48,
+        0,
+        16,
+        16
+      ],
+      "duration_ms": 40,
+      "pivot": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "fade",
+      "rect": [
+        64,
+        0,
+        16,
+        16
+      ],
+      "duration_ms": 40,
+      "pivot": [
+        8,
+        8
+      ]
+    }
+  ]
+}
