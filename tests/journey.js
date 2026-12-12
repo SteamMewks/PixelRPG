@@ -18,13 +18,16 @@ if(!starter){
  const g=devFloorEquipment(1,preset);
  player.equipment={head:g.headKey,armor:g.armorKey,rightHand:g.weaponKey,leftHand:g.leftKey,
                    accessory1:g.accessory1,accessory2:g.accessory2};
+}
+if(robe)player.equipment.armor=MAGE_ROBE_KEY;
+if(!starter||robe){
  refreshPlayerStats(true);
 }
 player.gold=goldToBuyExp(levelCostExp(entry));
 openExpeditionEntry();
 if(!startExpedition(entry)||currentFloor!==1)throw Error('departure failed');
-const report={seed,engraving:activeRitualSeed,tier,build,entry,fps,limit,mana,dodge,kite,entryGold:goldToBuyExp(player.restoredExp),
-              gear:{...player.equipment},floors:[],outcome:'timeout',cause:null};
+const report={seed,engraving:activeRitualSeed,tier,build,entry,fps,limit,mana,dodge,kite,robe,entryGold:goldToBuyExp(player.restoredExp),
+              gear:{...player.equipment},armorStats:GEAR_ITEMS[player.equipment.armor]?.substats,floors:[],outcome:'timeout',cause:null};
 const allocate=()=>{
  if(!player.statPoints)return;
  const draft={...player.stats},weights=DEV_FLOOR_WEIGHTS[starter?'balanced':preset];
@@ -73,6 +76,14 @@ rescuePlayerWithAwake=()=>{
  if(ok){count(row.used,AWAKE_POTION_KIND);report.cause=null}
  return ok;
 };
+// Record actual MP restored (full-MP ticks have no effect).
+const observeMp=(regen,field)=>dt=>{
+ const recovered=regen(dt);
+ if(recovered>0)row[field]=(row[field]||0)+recovered;
+ return recovered;
+};
+tickNaturalMpRegen=observeMp(tickNaturalMpRegen,'naturalMp');
+tickMageRobeMpRegen=observeMp(tickMageRobeMpRegen,'robeMp');
 const originalCast=startMagicCast;
 startMagicCast=(card,...args)=>{
  const ok=originalCast(card,...args);
