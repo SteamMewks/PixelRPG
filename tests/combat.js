@@ -43,4 +43,14 @@ for(const fps of [20,30,60,90,120,144]){
  }
  out.drain.push([fps,early,late]);
 }
+setup(42,"sword",false);enemies.length=0;spawnTrainingDummy();
+let clock=0;performance.now=()=>clock;
+recordTrainingDamage(100);
+for(let i=0;i<60;i++){clock+=1000/30;update(1/30)}
+updateTrainingReadout(true);
+out.training=[trainingReadouts.all.textContent];
+menuOverlay.classList.add("active");
+for(let i=0;i<180;i++){clock+=1000/30;update(1/30)}
+updateTrainingReadout(true);
+out.training.push(trainingReadouts.all.textContent,trainingReadouts.five.textContent);
 return out;
